@@ -71,3 +71,19 @@ print(7 / 2)  # 3.5 소수점으로 나옴
 print(9 // 3)  # 값 3명분
 print(9 % 4)  # 나눌시 남은 값 1
 print(2**10)  # 2를 10번 곱한 값
+
+for i in range(5):
+    print(i)
+
+for i in range(1, 10):
+    print(f"{i} 번째 입니다")
+
+fruits = ["사과", "바나나", "키위"]
+for fruit in fruits:
+    print("나는", fruit, "좋아 한다")
+
+
+# for dan in range(2, 10):
+#     print(f"---- {dan}단 ----")
+#     for i in range(1, 10):
+#         print(f"{dan} x  {i} = {dan * i}")
