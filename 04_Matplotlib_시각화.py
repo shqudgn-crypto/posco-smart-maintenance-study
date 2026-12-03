@@ -1,5 +1,5 @@
 # =============================================
-# 09 단원(교재 17단원). 시각화 - Matplotlib 기초
+# 04 단원(교재 17단원). 시각화 - Matplotlib 기초
 #   17-1 선 그래프와 그래프 완성 / 17-2 분포·범주·관계 시각화
 # =============================================
 # 오늘 처음으로 결과가 그림으로 나옵니다. 목표는 예쁜 그림이 아니라
@@ -41,8 +41,8 @@ HEAT = dp("17_열처리.csv")  # 44행 6열 · 오늘 주 데이터
 PROC = dp("17_열처리_공정.csv")  # 120행 8열 · 빈 칸이 섞인 긴 기록 (리포트용)
 
 # 그림을 저장할 폴더 - 03 단원처럼 이 파일 옆 outputs 밑에 만듭니다.
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "outputs", "09_시각화")
-OUT_SHOW = "outputs/09_시각화"  # 화면에 찍을 짧은 이름
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "outputs", "04_Matplotlib_시각화")
+OUT_SHOW = "outputs/04_Matplotlib_시각화"  # 화면에 찍을 짧은 이름
 os.makedirs(OUT, exist_ok=True)
 
 # 한글 글꼴 - 후보 중 이 컴퓨터에 있는 첫 번째를 씁니다. dp() 가 폴더 후보를 도는 것과 같은 방식.
@@ -373,7 +373,7 @@ for want, kind, cmd in (
 #   width  막대 굵기. 기본 0.8. 0.5 처럼 줄이면 가늘고 틈이 넓어집니다
 print("=" * 60)
 print("[9] 막대로 그릴 값 - 배치별 평균 온도")
-temp_mean = df.groupby("배치")["온도"].mean()  # 06 단원 groupby
+temp_mean = df.groupby("배치")["온도"].mean()  # 교재 14단원 groupby
 print(temp_mean.round(2).to_string())
 
 plt.bar(temp_mean.index, temp_mean.values)  # index = 항목, values = 값
@@ -553,7 +553,7 @@ plt.show()
 #   alpha  투명도      0.3~0.5 로 낮추면 많이 겹친 곳은 진하게 -> 밀도가 보입니다 (아래 11-2)
 # 점들의 모양 셋 - 오른쪽 위로 줄지음(양) / 오른쪽 아래로(음) / 둥글게 흩어짐(관계 없음)
 print()
-print("[11-1] 모양을 숫자 하나로 - 06 단원의 corr")
+print("[11-1] 모양을 숫자 하나로 - 교재 14단원의 corr")
 print("    온도 - OP값:", round(df["온도"].corr(df["OP값"]), 3), "<- 음의 관계")
 print("    온도 - CP값:", round(df["온도"].corr(df["CP값"]), 3), "<- 관계 없음")
 print("    공정 회차 - 세정기:", round(proc["측정시각"].corr(proc["세정기"]), 3), "<- 양의 관계")
@@ -643,8 +643,8 @@ plt.close("all")
 # 전처리는 한 번에 안 끝납니다. 처리 전후를 그래프로 보고 다시 조정합니다.
 print()
 print("[12-1] 전처리 검증 - 빈 칸을 평균으로 채우면 분포가 어떻게 되나")
-before = proc["OP값"].dropna()  # 07 단원 - 빈 칸 버리기
-after = proc["OP값"].fillna(proc["OP값"].mean())  # 07 단원 - 평균으로 채우기
+before = proc["OP값"].dropna()  # 교재 15단원 - 빈 칸 버리기
+after = proc["OP값"].fillna(proc["OP값"].mean())  # 교재 15단원 - 평균으로 채우기
 print("    개수    :", len(before), "->", len(after))
 print("    평균    :", round(before.mean(), 2), "->", round(after.mean(), 2))
 print("    표준편차:", round(before.std(), 2), "->", round(after.std(), 2))
@@ -746,4 +746,4 @@ print("    저온(<856)", (t1 < 856).sum(), "건 / 고온(>865)", (t1 > 865).sum
 #   히스토그램 외톨이 -> 조건 필터로 3줄 / 기준선 위 점 -> len 으로 / 이상 11건 -> 9 + 2
 #   그림은 어디를 볼지 알려 주고, 숫자는 그게 맞는지 확인해 줍니다.
 print("=" * 60)
-print("09 단원 끝")
+print("04 단원 끝")

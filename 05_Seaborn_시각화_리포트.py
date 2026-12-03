@@ -1,5 +1,5 @@
 # =============================================
-# 10 단원. Seaborn 기초 - 분포·범주·관계 그리고 시각화 리포트 (교재 18단원)
+# 05 단원. Seaborn 기초 - 분포·범주·관계 그리고 시각화 리포트 (교재 18단원)
 # =============================================
 # 레포 가이드 번호 10 = 교재 18단원 (강의 18_01, 18_02 두 PDF)
 #   18_01  분포와 범주 시각화  - histplot · boxplot · countplot · barplot
@@ -47,9 +47,9 @@ def dp(name):
 
 HEAT = dp("18_열처리.csv")  # 297행 7열. 오늘 쓰는 유일한 파일
 OUT = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "outputs", "10_시각화_리포트"
+    os.path.dirname(os.path.abspath(__file__)), "outputs", "05_Seaborn_시각화_리포트"
 )
-OUT_SHOW = "outputs/10_시각화_리포트"  # 화면에 찍을 짧은 이름
+OUT_SHOW = "outputs/05_Seaborn_시각화_리포트"  # 화면에 찍을 짧은 이름
 os.makedirs(OUT, exist_ok=True)
 
 # 창 없이(MPLBACKEND=Agg) 검사로 돌릴 때 show 마다 뜨는 안내를 끕니다. 창이 뜨는 PC 에선 상관없음.
@@ -81,7 +81,7 @@ print(sorted(df[df["판정"] == "이상"]["소입로온도"].tolist()))
 # ==================================
 # 1. Seaborn 시작 - sns 는 본체, plt 는 마무리
 # ==================================
-# Matplotlib(09 단원) = 강력하지만 색·축·범례를 한 줄씩 손으로 정해야 합니다.
+# Matplotlib(04 단원) = 강력하지만 색·축·범례를 한 줄씩 손으로 정해야 합니다.
 # Seaborn = 그 위에 얹은 도구. 장점 셋 - ① 코드가 짧다 ② Pandas 표를 그대로 받는다
 #   ③ 분포·박스플롯·heatmap 같은 통계 그래프가 기본 탑재
 # 모든 그래프가 같은 3단계입니다. 오늘 이 모양만 계속 반복됩니다.
@@ -345,7 +345,7 @@ print("    값:", ex.tolist(), "/ 평균", round(ex.mean(), 2), "/ 중앙값", e
 # 8.0 하나가 평균을 3.32 로 끌어올렸습니다. 중앙값은 2.2 그대로.
 
 # Q1 = 25% 지점, Q3 = 75% 지점. IQR = Q3 - Q1 = 가운데 절반이 든 폭.
-# 수염 끝 = Q1 - 1.5 x IQR, Q3 + 1.5 x IQR. 그 밖은 점(이상치). 08 단원 IQR 과 같은 규칙.
+# 수염 끝 = Q1 - 1.5 x IQR, Q3 + 1.5 x IQR. 그 밖은 점(이상치). 교재 16단원 IQR 과 같은 규칙.
 # 박스플롯의 네 부분 - ① 상자(Q1~Q3) ② 가운데 선(중앙값) ③ 수염(정상의 끝) ④ 점(이상치)
 print("[10-1] 제어출력의 상자를 손으로 계산")
 s = df["제어출력"]
@@ -794,9 +794,9 @@ axes[1][0].set_title("판정별 온도-출력 - 위험 영역")
 axes[1][1].set_title("센서 상관관계")
 fig.suptitle("열처리 공정 시각화 리포트 - 297줄 · 이상 12건")
 plt.tight_layout()
-fname = os.path.join(OUT, "10_시각화_리포트.png")
+fname = os.path.join(OUT, "05_시각화_리포트.png")
 plt.savefig(fname, dpi=150, bbox_inches="tight")
-print("    저장:", OUT_SHOW + "/10_시각화_리포트.png", "/ 파일이 생겼나:", os.path.exists(fname))
+print("    저장:", OUT_SHOW + "/05_시각화_리포트.png", "/ 파일이 생겼나:", os.path.exists(fname))
 plt.show()
 plt.close()
 

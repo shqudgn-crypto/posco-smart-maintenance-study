@@ -1,6 +1,6 @@
-# 기초문제 (01~11단원 복습)
+# 기초문제 (교재 10~19단원 복습)
 
-지금까지 배운 01~11단원(교재 10~19단원)을 **아주 쉬운 문제**로 다시 손에 익히려고 만든 폴더입니다.
+지금까지 배운 내용(교재 10~19단원)을 **아주 쉬운 문제**로 다시 손에 익히려고 만든 폴더입니다.
 한 문제에 코드 1~3줄, 개념 하나만 씁니다.
 
 ## 파일
@@ -8,16 +8,19 @@
 | 단원 | 문제 파일 | 다루는 것 |
 |---|---|---|
 | 01 | 01_데이터분석_기초문제.py | 변수·리스트·for·if·딕셔너리, csv.reader |
-| 02 | 02_NumPy배열_기초문제.py | np.array, arange, shape, 인덱싱, 불리언 인덱싱 |
-| 03 | 03_NumPy이상탐지_기초문제.py | nan과 nanmean, isnan, Z-score, diff |
-| 04 | 04_Pandas구조_기초문제.py | DataFrame, shape·columns, value_counts, read_csv |
-| 05 | 05_Pandas고르기_기초문제.py | loc·iloc, 조건 고르기(&), sort_values, merge |
-| 06 | 06_그룹집계_기초문제.py | groupby, agg, crosstab, pd.cut, corr |
-| 07 | 07_결측치_기초문제.py | isna().sum(), dropna, fillna, na_values |
-| 08 | 08_이상치_중복_기초문제.py | quantile·IQR, clip, duplicated, drop_duplicates |
-| 09 | 09_시각화_기초문제.py | plot·bar·hist·scatter, 제목·축 이름 |
-| 10 | 10_시각화_리포트_기초문제.py | boxplot, subplots, 히트맵, seaborn boxplot |
-| 11 | 11_종합_기초문제.py | 읽기 → 빈 칸 → 채우기 → 평균 → 그래프 한 바퀴 |
+| 02 (교재 10) | 02_NumPy배열_기초문제.py | np.array, arange, shape, 인덱싱, 불리언 인덱싱 |
+| 03 (교재 11) | 03_NumPy이상탐지_기초문제.py | nan과 nanmean, isnan, Z-score, diff |
+| 04 (교재 17) | 04_시각화_기초문제.py | plot·bar·hist·scatter, 제목·축 이름 |
+| 05 (교재 18) | 05_시각화_리포트_기초문제.py | boxplot, subplots, 히트맵, seaborn boxplot |
+| 06 (교재 19) | 06_종합_기초문제.py | 읽기 → 빈 칸 → 채우기 → 평균 → 그래프 한 바퀴 |
+| 교재 12 | 교재12_Pandas구조_기초문제.py | DataFrame, shape·columns, value_counts, read_csv |
+| 교재 13 | 교재13_Pandas고르기_기초문제.py | loc·iloc, 조건 고르기(&), sort_values, merge |
+| 교재 14 | 교재14_그룹집계_기초문제.py | groupby, agg, crosstab, pd.cut, corr |
+| 교재 15 | 교재15_결측치_기초문제.py | isna().sum(), dropna, fillna, na_values |
+| 교재 16 | 교재16_이상치_중복_기초문제.py | quantile·IQR, clip, duplicated, drop_duplicates |
+
+번호는 레포의 가이드 파일(01~06)과 같습니다. 가이드 파일이 없는 교재 12~16단원(Pandas·결측치·이상치)은 `교재NN_` 으로 붙였습니다.
+공부 순서는 01 → 02 → 03 → 교재12 → … → 교재16 → 04 → 05 → 06 입니다.
 
 정답은 `정답/` 폴더에 같은 이름 + `_정답.py`로 있습니다.
 
