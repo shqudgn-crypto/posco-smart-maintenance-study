@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데이터분석 퀘스트</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: #2d2a4a;
+    font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-size: 20px; line-height: 1.5;
+    background: linear-gradient(160deg, #fff4d6 0%, #ffe0ec 50%, #d9f0ff 100%) fixed;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; }
+  .screen { display: none; }
+  .screen.on { display: block; animation: pop .25s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  h1 { font-size: 52px; margin: 0; color: #6c4ee3; text-shadow: 3px 3px 0 #ffd23f; letter-spacing: 2px; }
+  h2 { font-size: 30px; margin: 0 0 14px; color: #6c4ee3; }
+  .panel { background: #fff; border-radius: 22px; padding: 24px; box-shadow: 0 6px 0 #e3d9ff, 0 10px 30px rgba(108,78,227,.12); }
+  .center { text-align: center; }
+  .btn {
+    font: inherit; font-weight: bold; cursor: pointer; border: 0; border-radius: 16px;
+    padding: 14px 26px; color: #fff; background: #6c4ee3; box-shadow: 0 5px 0 #4a31b0;
+    transition: transform .08s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #4a31b0; }
+  .btn:focus-visible { outline: 4px solid #ffd23f; outline-offset: 3px; }
+  .btn.alt { background: #fff; color: #6c4ee3; box-shadow: 0 5px 0 #cfc3ff; border: 2px solid #cfc3ff; }
+  .btn.big { font-size: 26px; padding: 18px 44px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .row.sp { justify-content: space-between; }
+  .row.c { justify-content: center; }
+  .muted { color: #77739a; font-size: 18px; }
+  .topbar { margin-bottom: 16px; }
+  #muteBtn { display: block; margin: 0 0 12px auto; font-size: 16px; padding: 8px 14px; }
+
+  /* 타이틀 */
+  #title .panel { margin-top: 20px; padding: 48px 24px; }
+  .howto { text-align: left; display: inline-block; margin: 24px 0; font-size: 20px; }
+
+  /* 스테이지 */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .card {
+    font: inherit; text-align: left; cursor: pointer; background: #fff; border: 3px solid #e3d9ff;
+    border-radius: 20px; padding: 18px; box-shadow: 0 5px 0 #e3d9ff; color: inherit;
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  }
+  .card:hover, .card:focus-visible { border-color: #6c4ee3; outline: none; transform: translateY(-2px); }
+  .card .tag { font-size: 16px; font-weight: bold; color: #fff; background: #ff7aa8; border-radius: 10px; padding: 2px 10px; }
+  .card.boss { background: #2d2a4a; color: #fff; border-color: #ffd23f; box-shadow: 0 5px 0 #b8962a; }
+  .card.boss .tag { background: #ffd23f; color: #2d2a4a; }
+  .card .name { font-size: 21px; font-weight: bold; margin: 10px 0 6px; }
+  .stars { color: #ffb400; font-size: 26px; letter-spacing: 2px; }
+  .stars .off { color: #ddd6f3; }
+  .card.boss .stars .off { color: #4d4873; }
+
+  /* 문제 */
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 10px; font-weight: bold; }
+  .hearts { color: #ff4f7b; font-size: 30px; letter-spacing: 3px; }
+  .hearts .off { color: #e6e0f0; }
+  .pill { background: #fff; border-radius: 14px; padding: 4px 14px; box-shadow: 0 3px 0 #e3d9ff; }
+  #combo { color: #ff7a00; }
+  .timebar { height: 16px; background: #fff; border-radius: 10px; overflow: hidden; margin-bottom: 14px; box-shadow: inset 0 0 0 2px #e3d9ff; }
+  .timebar div { height: 100%; width: 100%; background: #3ccf91; border-radius: 10px; }
+  .timebar div.warn { background: #ff4f7b; }
+  .qtext { font-size: 24px; font-weight: bold; margin: 6px 0 14px; word-break: keep-all; overflow-wrap: anywhere; }
+  pre.code {
+    font-family: Consolas, "D2Coding", "Courier New", monospace; font-size: 19px; line-height: 1.45;
+    background: #2d2a4a; color: #f8f8f2; border-radius: 14px; padding: 16px 18px; margin: 0 0 16px;
+    white-space: pre; overflow-x: auto;
+  }
+  .choices { display: grid; gap: 12px; }
+  .choice {
+    font: inherit; text-align: left; cursor: pointer; display: flex; gap: 14px; align-items: flex-start;
+    background: #fff; color: inherit; border: 3px solid #e3d9ff; border-radius: 16px; padding: 14px 16px;
+    box-shadow: 0 4px 0 #e3d9ff; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .choice:hover:not(:disabled) { border-color: #6c4ee3; }
+  .choice:disabled { cursor: default; opacity: .6; }
+  .choice .num { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #6c4ee3; color: #fff; display: grid; place-items: center; font-weight: bold; }
+  .choice.right { border-color: #3ccf91; background: #e6fff3; opacity: 1; animation: flash .6s ease-out 2; }
+  .choice.right .num { background: #3ccf91; }
+  .choice.wrong { border-color: #ff4f7b; background: #ffe8ee; opacity: 1; animation: shake .4s; }
+  .choice.wrong .num { background: #ff4f7b; }
+  @keyframes flash { 50% { box-shadow: 0 0 0 8px rgba(60,207,145,.35); } }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  .feedback { margin-top: 16px; border-radius: 16px; padding: 16px 18px; background: #f4f0ff; display: none; }
+  .feedback.on { display: block; animation: pop .25s ease-out; }
+  .feedback .verdict { font-size: 26px; font-weight: bold; }
+  .feedback.good .verdict { color: #1fa86d; }
+  .feedback.bad .verdict { color: #e2335f; }
+  .feedback .where { margin-top: 8px; font-weight: bold; color: #6c4ee3; }
+  .feedback .row { margin-top: 14px; justify-content: flex-end; }
+  .gain { color: #ff7a00; font-weight: bold; }
+
+  /* 결과 / 기록 */
+  .bigstars { font-size: 64px; color: #ffb400; letter-spacing: 6px; }
+  .bigstars .off { color: #ddd6f3; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+  .stat { background: #f4f0ff; border-radius: 16px; padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 30px; color: #6c4ee3; }
+  ul.review { margin: 8px 0 0; padding-left: 24px; }
+  table { width: 100%; border-collapse: collapse; font-size: 19px; }
+  th, td { padding: 10px 8px; border-bottom: 2px solid #eee8ff; text-align: center; }
+  th { color: #6c4ee3; }
+  td.l, th.l { text-align: left; }
+  .tablebox { overflow-x: auto; }
+
+  @media (max-width: 600px) {
+    body { font-size: 18px; }
+    h1 { font-size: 36px; }
+    .qtext { font-size: 21px; }
+    pre.code { font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .panel { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<button id="muteBtn" class="btn alt" type="button">♪ 소리 켬</button>
+
+  <section id="title" class="screen on center">
+    <div class="panel">
+      <h1>데이터분석 퀘스트</h1>
+      <p class="muted">01~06 단원 복습 퀴즈 게임</p>
+      <div class="howto">
+        <span style="color:#ff4f7b">♥</span> 하트 3개로 시작해요. 틀리면 하나씩 줄어요.<br>
+        문제마다 30초. 빨리 맞힐수록 보너스 점수!<br>
+        연속으로 맞히면 콤보 x1.5, x2 배율.<br>
+        보기는 클릭하거나 키보드 <b>1~4</b>, 다음은 <b>Enter</b>.
+      </div>
+      <div><button id="startBtn" class="btn big" type="button">시작하기</button></div>
+    </div>
+  </section>
+
+  <section id="stages" class="screen">
+    <div class="row sp topbar">
+      <h2 style="margin:0">스테이지 선택</h2>
+      <button id="recordsBtn" class="btn alt" type="button">내 기록</button>
+    </div>
+    <div id="stageGrid" class="grid"></div>
+  </section>
+
+  <section id="play" class="screen">
+    <div class="hud">
+      <span class="hearts" id="hearts"></span>
+      <span class="pill" id="progress"></span>
+      <span class="pill" id="combo"></span>
+      <span class="pill">점수 <span id="score">0</span></span>
+    </div>
+    <div class="timebar"><div id="timeFill"></div></div>
+    <div class="panel">
+      <div class="muted" id="qUnit"></div>
+      <div class="qtext" id="qText"></div>
+      <pre class="code" id="qCode"></pre>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback">
+        <div class="verdict" id="verdict"></div>
+        <div id="explain"></div>
+        <div class="where" id="where"></div>
+        <div class="row"><button id="nextBtn" class="btn" type="button">다음</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" class="screen center">
+    <div class="panel">
+      <h2 id="resTitle"></h2>
+      <div class="bigstars" id="resStars"></div>
+      <div class="stats">
+        <div class="stat">점수<b id="resScore"></b></div>
+        <div class="stat">정답<b id="resCount"></b></div>
+        <div class="stat">정확도<b id="resPct"></b></div>
+      </div>
+      <p style="font-weight:bold" id="resGrade"></p>
+      <div id="resReviewBox" style="text-align:left">
+        <b>복습할 곳</b>
+        <ul class="review" id="resReview"></ul>
+      </div>
+      <div class="row c" style="margin-top:20px">
+        <button id="retryBtn" class="btn" type="button">다시 하기</button>
+        <button id="toStagesBtn" class="btn alt" type="button">스테이지 선택</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="records" class="screen">
+    <div class="row sp topbar">
+      <h2 style="margin:0">내 기록 (정확도 %)</h2>
+      <button id="recBackBtn" class="btn alt" type="button">스테이지 선택</button>
+    </div>
+    <div class="panel tablebox">
+      <table>
+        <thead><tr><th class="l">스테이지</th><th>횟수</th><th>첫 기록</th><th>최근</th><th>최고</th></tr></thead>
+        <tbody id="recBody"></tbody>
+      </table>
+      <p class="muted">첫 기록보다 최근·최고가 오르면 이해도가 늘고 있는 거예요. 기록은 이 브라우저에만 저장돼요.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+// 퀴즈게임.py 가 아래 자리에 문제 데이터를 넣는다 (직접 고치지 말 것)
+const UNITS = /*__QUIZ_DATA__*/null;
+
+const LIMIT_MS = 30000;
+const REC_KEY = "dataQuest.records.v1";
+const MUTE_KEY = "dataQuest.muted";
+const $ = (id) => document.getElementById(id);
+
+// ---------- 공통 ----------
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+  window.scrollTo(0, 0);
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function starsNode(n, cls) {
+  const s = el("span", cls);
+  s.append("★".repeat(n));
+  s.append(el("span", "off", "★".repeat(3 - n)));
+  return s;
+}
+
+const STAGES = UNITS.map((u) => ({ id: u.unit, tag: u.unit + "단원", title: u.title }))
+  .concat([{ id: "boss", tag: "보스전", title: "전체 " + UNITS.reduce((n, u) => n + u.questions.length, 0) + "문제 섞어서" }]);
+const stageById = (id) => STAGES.find((s) => s.id === id);
+
+// ---------- 효과음 (첫 사용자 입력 뒤에만 만들어짐) ----------
+let audioCtx = null;
+let muted = localStorage.getItem(MUTE_KEY) === "1";
+function beep(notes) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = audioCtx.currentTime;
+    for (const [freq, dur, type] of notes) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "square";
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur);
+      t += dur * 0.9;
+    }
+  } catch (e) { /* 오디오가 안 되는 환경이면 조용히 넘어감 */ }
+}
+const SFX = {
+  click: () => beep([[660, 0.06]]),
+  right: () => beep([[880, 0.09], [1320, 0.16]]),
+  wrong: () => beep([[220, 0.18, "sawtooth"], [160, 0.22, "sawtooth"]]),
+  end: () => beep([[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.25]]),
+};
+function renderMute() { $("muteBtn").textContent = muted ? "♪ 소리 끔" : "♪ 소리 켬"; }
+$("muteBtn").onclick = () => {
+  muted = !muted;
+  localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+  renderMute();
+  SFX.click();
+};
+
+// ---------- 기록 ----------
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem(REC_KEY)) || {}; } catch (e) { return {}; }
+}
+function saveRecord(stageId, rec) {
+  const all = loadRecords();
+  (all[stageId] = all[stageId] || []).push(rec);
+  localStorage.setItem(REC_KEY, JSON.stringify(all));
+}
+function starsFor(pct) { return pct === 100 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0; }
+function gradeFor(pct) {
+  if (pct === 100) return "완벽해요! 다음 단원으로 넘어가도 돼요.";
+  if (pct >= 80) return "잘 이해했어요. 틀린 곳만 한 번 더 복습하세요.";
+  if (pct >= 60) return "절반 넘게 이해했어요. 아래 복습 위치를 다시 읽고 실행해 보세요.";
+  return "아직 헷갈리는 부분이 많아요. 단원 파일 맨 위 낱말 사전부터 다시 보세요.";
+}
+
+// ---------- 스테이지 선택 / 기록 화면 ----------
+function renderStages() {
+  const recs = loadRecords();
+  const grid = $("stageGrid");
+  grid.replaceChildren();
+  for (const s of STAGES) {
+    const list = recs[s.id] || [];
+    const card = el("button", "card" + (s.id === "boss" ? " boss" : ""));
+    card.type = "button";
+    card.append(el("span", "tag", s.tag), el("div", "name", s.title));
+    const best = list.length ? Math.max(...list.map((r) => r.pct)) : 0;
+    card.append(starsNode(starsFor(best), "stars"));
+    card.append(el("div", "muted", list.length
+      ? "최고 " + Math.max(...list.map((r) => r.score)) + "점 · " + list.length + "회 플레이"
+      : "아직 기록 없음"));
+    card.onclick = () => { SFX.click(); startStage(s.id); };
+    grid.append(card);
+  }
+}
+function renderRecords() {
+  const recs = loadRecords();
+  const body = $("recBody");
+  body.replaceChildren();
+  for (const s of STAGES) {
+    const list = recs[s.id] || [];
+    const tr = el("tr");
+    tr.append(el("td", "l", s.tag + " " + s.title));
+    if (!list.length) {
+      tr.append(el("td", null, "0"), el("td", null, "-"), el("td", null, "-"), el("td", null, "-"));
+    } else {
+      tr.append(el("td", null, list.length + "회"), el("td", null, list[0].pct + "%"),
+        el("td", null, list[list.length - 1].pct + "%"), el("td", null, Math.max(...list.map((r) => r.pct)) + "%"));
+    }
+    body.append(tr);
+  }
+}
+
+// ---------- 게임 진행 ----------
+// phase: "question"(답 대기) -> "feedback"(해설 표시) -> 다음 문제 또는 결과. 각 단계 전이는 한 번만 일어난다.
+let G = null;
+let timerId = null;
+function stopTimer() { clearInterval(timerId); timerId = null; }
+
+function startStage(stageId) {
+  stopTimer();
+  const units = stageId === "boss" ? UNITS : UNITS.filter((u) => u.unit === stageId);
+  const items = shuffle(units.flatMap((u) => u.questions.map((q) => ({ unit: u.unit, q }))));
+  G = { stageId, items, i: -1, hearts: 3, score: 0, combo: 0, correct: 0, answered: 0, wrong: [], phase: "", deadline: 0 };
+  show("play");
+  nextQuestion();
+}
+
+function nextQuestion() {
+  G.i++;
+  const { unit, q } = G.items[G.i];
+  // 해설이 "1번/2번" 처럼 보기 번호를 말하면 보기 순서를 그대로 둔다
+  const order = /[1-4]\s*번/.test(q.explain) ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
+  G.order = order;
+  G.phase = "question";
+
+  renderHud();
+  $("qUnit").textContent = unit + "단원 · " + stageById(unit).title;
+  $("qText").textContent = q.q;
+  $("qCode").textContent = q.code || "";
+  $("qCode").style.display = q.code ? "" : "none";
+  const box = $("choices");
+  box.replaceChildren();
+  order.forEach((orig, k) => {
+    const b = el("button", "choice");
+    b.type = "button";
+    b.append(el("span", "num", String(k + 1)), el("span", null, q.choices[orig]));
+    b.onclick = () => answer(k);
+    box.append(b);
+  });
+  $("feedback").className = "feedback";
+
+  stopTimer();
+  G.deadline = performance.now() + LIMIT_MS;
+  timerId = setInterval(tick, 100);
+  tick();
+}
+
+function tick() {
+  const rem = Math.max(0, G.deadline - performance.now());
+  const fill = $("timeFill");
+  fill.style.width = (rem / LIMIT_MS * 100) + "%";
+  fill.classList.toggle("warn", rem < 10000);
+  if (rem <= 0) answer(-1); // 시간 초과 = 오답
+}
+
+function answer(k) {
+  if (!G || G.phase !== "question") return; // 클릭·키·시간초과가 겹쳐도 한 번만 처리
+  G.phase = "feedback";
+  stopTimer();
+  const { unit, q } = G.items[G.i];
+  const rightK = G.order.indexOf(q.answer - 1);
+  const ok = k === rightK;
+  const remSec = Math.ceil(Math.max(0, G.deadline - performance.now()) / 1000);
+  G.answered++;
+
+  const btns = $("choices").children;
+  for (const b of btns) b.disabled = true;
+  btns[rightK].classList.add("right");
+  if (k >= 0 && !ok) btns[k].classList.add("wrong");
+
+  let verdict;
+  if (ok) {
+    G.correct++;
+    G.combo++;
+    const mult = G.combo >= 3 ? 2 : G.combo === 2 ? 1.5 : 1;
+    const gain = Math.round((100 + remSec * 3) * mult);
+    G.score += gain;
+    verdict = "정답! +" + gain + (mult > 1 ? " (콤보 x" + mult + ")" : "");
+    SFX.right();
+  } else {
+    G.combo = 0;
+    G.hearts--;
+    G.wrong.push(unit + "단원 · " + q.where);
+    verdict = (k < 0 ? "시간 초과! " : "오답! ") + "정답은 " + (rightK + 1) + "번";
+    SFX.wrong();
+  }
+  renderHud();
+
+  const fb = $("feedback");
+  fb.className = "feedback on " + (ok ? "good" : "bad");
+  $("verdict").textContent = verdict;
+  $("explain").textContent = q.explain;
+  $("where").textContent = "복습: " + unit + "단원 · " + q.where;
+  const last = G.hearts <= 0 || G.i >= G.items.length - 1;
+  $("nextBtn").textContent = G.hearts <= 0 ? "게임 오버 - 결과 보기" : last ? "결과 보기" : "다음";
+  $("nextBtn").focus({ preventScroll: true });
+  fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function next() {
+  if (!G || G.phase !== "feedback") return; // "다음" 연타 방지
+  SFX.click();
+  if (G.hearts <= 0 || G.i >= G.items.length - 1) finish();
+  else nextQuestion();
+}
+
+function renderHud() {
+  const h = $("hearts");
+  h.replaceChildren("♥".repeat(Math.max(0, G.hearts)), el("span", "off", "♥".repeat(3 - Math.max(0, G.hearts))));
+  $("progress").textContent = (G.i + 1) + " / " + G.items.length;
+  $("score").textContent = G.score;
+  $("combo").textContent = G.combo >= 2 ? G.combo + "연속 콤보!" : "콤보 -";
+}
+
+function finish() {
+  G.phase = "done";
+  stopTimer();
+  const pct = G.answered ? Math.round(G.correct / G.answered * 100) : 0;
+  const stars = starsFor(pct);
+  saveRecord(G.stageId, { t: new Date().toISOString(), score: G.score, correct: G.correct, n: G.answered, pct });
+
+  const s = stageById(G.stageId);
+  $("resTitle").textContent = (G.hearts <= 0 ? "게임 오버 · " : "클리어! · ") + s.tag;
+  $("resStars").replaceChildren(starsNode(stars));
+  $("resScore").textContent = G.score;
+  $("resCount").textContent = G.correct + " / " + G.answered;
+  $("resPct").textContent = pct + "%";
+  $("resGrade").textContent = gradeFor(pct);
+  const ul = $("resReview");
+  ul.replaceChildren(...[...new Set(G.wrong)].map((w) => el("li", null, w)));
+  $("resReviewBox").style.display = G.wrong.length ? "" : "none";
+  show("result");
+  SFX.end();
+}
+
+// ---------- 버튼 / 키보드 ----------
+$("startBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
+$("recordsBtn").onclick = () => { SFX.click(); renderRecords(); show("records"); };
+$("recBackBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
+$("nextBtn").onclick = next;
+$("retryBtn").onclick = () => { SFX.click(); startStage(G.stageId); };
+$("toStagesBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
+
+document.addEventListener("keydown", (e) => {
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+  const playing = $("play").classList.contains("on");
+  if (playing && G && G.phase === "question" && /^[1-4]$/.test(e.key)) {
+    e.preventDefault();
+    answer(Number(e.key) - 1);
+  } else if (e.key === "Enter" && e.target.tagName !== "BUTTON") { // 버튼에 포커스가 있으면 버튼이 알아서 처리
+    if (playing) next();
+    else if ($("title").classList.contains("on")) $("startBtn").click();
+  }
+});
+
+renderMute();
+</script>
+</body>
+</html>
