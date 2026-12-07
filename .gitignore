@@ -2,4 +2,4 @@
 __pycache__/
 *.pyc
 outputs/
-퀴즈/기록.csv
+02_데이터분석/퀴즈/기록.csv
