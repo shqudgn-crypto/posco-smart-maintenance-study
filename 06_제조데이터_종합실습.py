@@ -17,7 +17,20 @@
 #
 # 실행하면 outputs/06_제조데이터_종합실습/ 아래에 파일 네 개가 생깁니다.
 #   1부_정제완료.csv · 1부_상관_heatmap.png · 2부_정제완료.csv · 리포트_비교.csv
+#
+# [이 실습의 전체 흐름] - 선생님 요약
+#   1) 데이터 읽기      pd.read_csv 로 csv 를 표(DataFrame)로 불러옴
+#   2) 생김새 확인      shape · info · describe 로 크기·자료형·빈칸 파악
+#   3) 빈칸(결측) 처리  30% 넘게 빈 열은 버리고, 나머지 빈칸은 중앙값으로 채움
+#   4) 이상치·중복      IQR 로 튀는 값 찾기 -> 불량과 겹치는지 보고 지울지 판단, 중복 줄 삭제
+#   5) 통계·상관        평균·중앙값·그룹 평균·상관계수로 "불량과 관련 큰 센서" 찾기
+#   6) 그래프           히스토그램·박스플롯·히트맵·산점도로 눈으로 확인
+#   7) 결론(리포트)     개요·전처리·발견·결론 4단으로 정리
+#   -> 2부(AI4I)에서 같은 흐름을 한 번 더 돌림
 
+# import = 남이 만들어 둔 도구 상자를 가져오는 것. as np = "앞으로 np 라는 별명으로 부르겠다"
+#   os = 파일·폴더 경로 다루기 / numpy = 02~03단원 / pandas = 엑셀 같은 표 다루기
+#   matplotlib = 04단원 그래프 / seaborn = 05단원 그래프
 import os
 import numpy as np
 import pandas as pd
@@ -26,6 +39,7 @@ import seaborn as sns
 from matplotlib import font_manager
 
 
+# def = 함수 만들기. 자주 쓰는 동작에 이름을 붙여 두고 dp("파일명") 처럼 불러 씀
 def dp(name):
     """
     실행 위치가 어디든 data 폴더를 찾아주는 작은 도우미 함수
@@ -34,7 +48,11 @@ def dp(name):
     그래서 터미널이 어느 폴더에 서있느냐에 따라 같은 코드가 되기도 하고
     FileNotFoundError가 되기도 한다.
     """
+    # __file__ = 지금 실행 중인 이 .py 파일의 경로. abspath = 전체 경로로, dirname = 그 폴더만 남김
+    #   예) C:/.../05_데이터분석_data_byeonghu/06_제조데이터_종합실습.py -> C:/.../05_데이터분석_data_byeonghu
     here = os.path.dirname(os.path.abspath(__file__))
+    # 후보 경로 세 개를 차례로 확인해서, 실제로 있는(os.path.exists) 첫 경로를 돌려줌
+    # os.path.join("data", name) = 폴더 이름을 OS 에 맞는 구분자(\ 또는 /)로 이어 붙임
     for c in (
         os.path.join("data", name),
         os.path.join(here, "data", name),
@@ -42,12 +60,14 @@ def dp(name):
     ):
         if os.path.exists(c):
             return c
+    # 셋 다 없으면 기본 경로를 돌려줌 -> read_csv 에서 FileNotFoundError 로 알려 줌
     return os.path.join("data", name)
 
 
 SECOM = dp("19_열처리_공정.csv")  # 1부 - 지저분한 쪽 (교재의 SECOM 샘플)
 AI4I = dp("19_ai4i_샘플.csv")  # 2부 - 깨끗한 쪽
 
+# OUT = 결과 파일을 저장할 폴더의 전체 경로. 이 .py 파일 옆의 outputs/06_제조데이터_종합실습
 OUT = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "outputs", "06_제조데이터_종합실습"
 )
@@ -56,6 +76,10 @@ os.makedirs(OUT, exist_ok=True)  # 폴더가 이미 있어도 그냥 넘어가�
 
 # 한글 글꼴 - 후보 중 이 컴퓨터에 있는 첫 글꼴을 씁니다.
 # 윈도우는 Malgun Gothic, 맥은 AppleGothic. 없으면 글자가 □ 로 나옵니다.
+# for 이름 in (후보들): 후보를 하나씩 꺼내 보면서
+#   {f.name for f in ...} = 이 컴퓨터에 설치된 글꼴 이름 모음(집합)
+#   if 이름 in 모음 -> 있으면 그 글꼴로 정하고 break(반복 멈춤)
+# plt.rcParams = matplotlib 전체 기본 설정. 04단원에서 한글 깨짐 막을 때 쓴 그것
 for font_name in ("Malgun Gothic", "AppleGothic", "NanumGothic"):
     if font_name in {f.name for f in font_manager.fontManager.ttflist}:
         plt.rcParams["font.family"] = font_name
@@ -82,8 +106,11 @@ plt.rcParams["axes.unicode_minus"] = False  # 음수의 빼기 기호가 깨지�
 # 그리고 전처리(결측·이상치)가 전체 시간의 절반 이상입니다. "데이터 분석의 80% 는 청소"
 # 지루하다고 느끼지 말고, 이게 분석가가 실제로 하는 일의 핵심이라고 받아들이세요.
 
+# [이 단계] 7단계 순서표를 화면에 찍어 보기만 함. 계산은 없음.
+# [공장에서는] 설비 데이터는 매일 새로 쌓임. 순서표가 있으면 누가 맡아도 같은 품질로 분석 가능.
 print("=" * 60)
 print("[0] 분석 워크플로우 7단계")
+# steps = 리스트 안에 (이름, 도구, 이유) 묶음(튜플) 7개를 넣어 둔 것
 steps = [
     ("불러오기", "pd.read_csv()", "데이터를 내 손 안으로"),
     ("구조 파악", "shape · info()", "무엇으로 이루어졌는지 지도 그리기"),
@@ -93,6 +120,9 @@ steps = [
     ("시각화", "histplot · heatmap", "숫자를 눈으로 볼 수 있게"),
     ("리포트", "개요·전처리·발견·결론", "남이 이해할 언어로 정리"),
 ]
+# enumerate(steps, start=1) = 꺼낼 때 번호도 같이 붙여 줌. (1, 첫 묶음), (2, 둘째 묶음) ...
+#   (name, tool, why) = 묶음 하나를 세 변수에 한 번에 나눠 담기 (언패킹)
+# f"..." = f-string. 중괄호 {} 안에 변수 값을 끼워 넣음. {name:<7} = 7칸 잡고 왼쪽 정렬
 for i, (name, tool, why) in enumerate(steps, start=1):
     print(f"    STEP {i}  {name:<7} {tool:<22} {why}")
 print("    한 줄로: 열고, 살피고, 닦고, 재고, 그리고, 적는다")
@@ -117,11 +147,19 @@ print("    한 줄로: 열고, 살피고, 닦고, 재고, 그리고, 적는다")
 #   마지막 열 판정 = 통과 -1 / 불량 1   <- 0·1 이 아니라 -1·1 입니다
 # 우리 파일도 같은 모양입니다. 센서 이름이 번호뿐이라 무슨 센서인지는 모릅니다.
 
+# [이 단계] 파일을 열고 크기·자료형·판정 분포·결측·중복을 한 번씩 확인.
+# [공장에서는] 센서가 꺼졌던 시간, 같은 기록이 두 번 올라간 것 같은 사고를 분석 전에 걸러 내기 위함.
+#   여기를 건너뛰면 뒤에서 나온 숫자를 믿을 수 없음.
 print("=" * 60)
 print("[1] 실습 1 - 불러오기와 구조 진단")
+# pd.read_csv(경로) = csv 파일을 표(DataFrame)로 읽어 옴. df = data frame 의 줄임말로 흔히 쓰는 이름
+#   BOM = 메모장·엑셀이 utf-8 파일 맨 앞에 몰래 붙이는 표시 글자. 안 떼면 첫 열 이름이 깨질 수 있음
 df = pd.read_csv(SECOM, encoding="utf-8-sig")  # 맨 앞 BOM 을 떼고 읽습니다
+# shape = (행 수, 열 수). 실행하면 (302, 22)
 print("    shape:", df.shape)
 print("    앞 3줄 (앞 5열만):")
+# iloc[행, 열] = 위치 번호로 자르기. [:3, :5] = 앞 3행, 앞 5열 (02단원 배열 슬라이싱과 같은 문법)
+#   NaN = 빈 칸(결측) 표시. 실행하면 첫 줄 sensor_03 이 NaN 으로 나옴
 print(df.iloc[:3, :5])
 
 print()
@@ -133,7 +171,11 @@ df.info()
 
 print()
 print("[1-2] 판정 분포 - 통과(-1) 와 불량(1)")
+# value_counts() = 값마다 몇 번 나왔는지 세기. 실행하면 -1 이 282, 1 이 20
 print(df["판정"].value_counts())
+# (df["판정"] == 1) = 줄마다 True/False. True 는 1, False 는 0 으로 계산되니 .mean() = 1 의 비율
+#   예) [True, False, False, False] 의 평균 = 0.25 -> 25%
+# "%.1f %%" % 값 = 소수 첫째 자리까지 찍기. %% 는 % 글자 자체. 실행하면 6.6 %
 print("    불량 비율: %.1f %%" % ((df["판정"] == 1).mean() * 100))
 # 교재 예상 결과는 285 / 17 인데, 우리 파일은 282 / 20 입니다. 파일이 달라서 그렇습니다.
 #
@@ -147,6 +189,8 @@ print("    불량 비율: %.1f %%" % ((df["판정"] == 1).mean() * 100))
 
 print()
 print("[1-3] 남은 두 점검 - 결측 총합과 중복")
+# isna() = 칸마다 빈칸이면 True. .sum() 한 번 = 열별 개수, 두 번 = 표 전체 개수. 실행하면 746 칸
+# duplicated() = 앞에 똑같은 줄이 이미 있으면 True. 실행하면 2 줄
 print("    결측 총합   :", df.isna().sum().sum(), "칸")
 print("    중복된 줄 수:", df.duplicated().sum(), "줄")
 
@@ -160,19 +204,29 @@ print("    중복된 줄 수:", df.duplicated().sum(), "줄")
 # 비유: 출석부에서 결석자를 찾는 것과 같습니다. 정원이 302명인데 출석이 180명이면
 #   122명이 빠진 반입니다. 그 반은 "평균 점수" 를 믿기 어렵습니다.
 
+# [이 단계] describe 로 센서별 요약 숫자를 한 장에 보고, 빈칸이 많은 센서를 골라냄.
+# [공장에서는] 결측이 몰린 센서 = 자주 끊기는 센서. 분석 전에 걸러야 하고, 정비 대상 후보이기도 함.
 print("=" * 60)
 print("[2] 실습 2 - describe 로 훑기 (앞 5개 센서)")
 desc = df.describe()
+# desc.iloc[:, :5] = 모든 행, 앞 5열만 / round(2) = 소수 둘째 자리까지 반올림
+#   실행하면 sensor_01 의 count 302.00, sensor_05 는 226.00 -> sensor_05 는 76칸이 빔
 print(desc.iloc[:, :5].round(2))
 
 print()
 print("[2-1] count 줄만 - 302 보다 작으면 결측")
+# loc["count"] = 이름(라벨)으로 줄 고르기. iloc 은 번호, loc 은 이름
 cnt = desc.loc["count"]
+# cnt[cnt < len(df)] = 조건이 True 인 것만 남기기 (불리언 인덱싱, 02단원 배열[조건] 과 같음)
+#   len(df) = 행 수 302 / astype(int) = 소수 -> 정수 / to_dict() = {이름: 값} 사전으로
+#   실행하면 {'sensor_02': 296, 'sensor_03': 287, ...} 결측 있는 센서 16개가 나옴
 print(cnt[cnt < len(df)].astype(int).to_dict())
 
 print()
 print("[2-2] 결측 비율(%) 높은 순")
 ratio = (df.isna().sum() / len(df) * 100).round(1)
+# sort_values(ascending=False) = 큰 값부터 정렬 / head(6) = 위에서 6개만
+#   실행하면 sensor_12 40.4, sensor_06 39.7, sensor_18 39.7, sensor_11 25.5 ... 30% 넘는 건 앞의 3개
 print(ratio.sort_values(ascending=False).head(6))
 # 결측 비율 = 빈 칸 개수 / 전체 줄 수 x 100
 # 개수보다 비율로 봐야 합니다. 302줄 중 30칸과 3000줄 중 30칸은 무게가 다릅니다.
@@ -198,11 +252,17 @@ print(ratio.sort_values(ascending=False).head(6))
 #
 # ★ 30% 는 절대 법칙이 아니라 처음 배울 때의 기준점입니다. 데이터와 상황에 따라 바꿉니다.
 
+# [이 단계] 빈칸 많은 열은 버리고, 나머지 빈칸은 중앙값으로 메워 결측 0 을 만듦.
+# [공장에서는] 대부분의 분석·AI 모델은 빈칸이 있으면 계산을 못 함. 그렇다고 줄을 다 지우면 데이터가 너무 줄어듦.
 print("=" * 60)
 print("[3] 실습 3 - 30% 초과 열은 제거, 나머지는 중앙값으로")
+# ratio[ratio > 30] = 30% 넘는 것만 / .index = 그 열 이름들 / .tolist() = 파이썬 리스트로
+#   실행하면 ['sensor_06', 'sensor_12', 'sensor_18']
 drop_cols = ratio[ratio > 30].index.tolist()
 print("    제거할 열:", drop_cols)
+# drop(columns=목록) = 그 열들을 뺀 새 표를 돌려줌. 원래 df 는 그대로라서 df_clean 에 받아 둠
 df_clean = df.drop(columns=drop_cols)
+# fillna(값) = 빈칸을 값으로 채움. 열별 중앙값 묶음을 넣으면 열마다 자기 중앙값으로 채워짐
 df_clean = df_clean.fillna(df_clean.median(numeric_only=True))
 # numeric_only=True = 숫자 열만 중앙값을 내라.
 #   측정시각은 글자라서 중앙값이 없습니다. 이걸 빼먹으면 TypeError 가 납니다.
@@ -216,8 +276,10 @@ print()
 print("[3-2] 중앙값으로 채우면 무엇이 변하나 - sensor_11 (결측 25.5%)")
 before = df["sensor_11"]
 after = df_clean["sensor_11"]
+# std() = 표준편차. 값들이 평균에서 얼마나 흩어져 있나 (02단원)
 print("    채우기 전 중앙값 %.2f / 표준편차 %.2f" % (before.median(), before.std()))
 print("    채운 뒤   중앙값 %.2f / 표준편차 %.2f" % (after.median(), after.std()))
+# 실행하면 중앙값 54.76 -> 54.76 그대로, 표준편차 1.12 -> 0.97
 # 중앙값은 그대로인데 표준편차가 줄었습니다. 같은 값 77개를 가운데에 끼워 넣었으니까요.
 # 채우기는 공짜가 아닙니다. "흩어짐이 실제보다 작아 보인다" 를 리포트에 적어 둡니다.
 
@@ -242,19 +304,28 @@ print("    채운 뒤   중앙값 %.2f / 표준편차 %.2f" % (after.median(), a
 #        더 멀리 떨어진 사람을 "눈에 띄는 사람" 으로 부르는 것.
 #   평균·표준편차를 안 쓰니, 튄 값이 기준선을 끌고 가지 못합니다 (03단원 10·11번).
 
+# [이 단계] IQR 로 튀는 값을 찾고, 그 줄이 불량과 겹치는지 확인해서 지울지 말지 정함.
+# [공장에서는] 고장 직전 센서가 튀는 경우가 많음. 무작정 지우면 설비고장예측 AI 가 배울 "고장 신호" 가 사라짐.
 print("=" * 60)
 print("[4] 실습 4 - sensor_03 의 IQR 이상치 (교재와 같은 센서)")
 v = df_clean["sensor_03"]
+# quantile(0.25) = 아래에서 25% 지점 값 = Q1. 0.75 면 Q3
+# Q1, Q3 = a, b -> 두 변수에 한 번에 넣기
 Q1, Q3 = v.quantile(0.25), v.quantile(0.75)
 IQR = Q3 - Q1
 low, high = Q1 - 1.5 * IQR, Q3 + 1.5 * IQR
 print("    Q1 %.1f / Q3 %.1f / IQR %.1f" % (Q1, Q3, IQR))
 print("    정상 범위: %.1f ~ %.1f" % (low, high))
+# (v < low) | (v > high) = 아래로 벗어나거나 "또는(|)" 위로 벗어나면 True
+#   표(시리즈) 전체를 칸마다 비교할 땐 or/and 대신 | / & 를 쓰고, 양쪽에 괄호 필수
+#   True 는 1 로 세지니 .sum() = True 개수
 print("    이상치 개수:", int(((v < low) | (v > high)).sum()))
 # 우리 파일의 sensor_03 은 이상치가 0개입니다 (교재 파일은 6개).
 # 0개도 답입니다. "이 센서는 튀는 값 없이 고르다" 는 정보예요. 다른 센서도 봅니다.
 
 
+# k=1.5 = 기본값이 있는 매개변수. iqr_flags(s) 로 부르면 1.5, iqr_flags(s, k=3) 이면 3
+# return A, B = 값 두 개를 한 번에 돌려줌. 받는 쪽도 m, (lo, hi) = iqr_flags(...) 처럼 나눠 받음
 def iqr_flags(s, k=1.5):
     """
     위 네 줄의 IQR 계산을 함수로 묶은 것. 같은 일을 여러 번 하면 함수로 만듭니다.
@@ -267,21 +338,31 @@ def iqr_flags(s, k=1.5):
 
 print()
 print("[4-1] 센서 전체를 IQR 로 훑기 - 이상치 개수 / 그중 불량(1) 줄")
+# [c for c in 목록 if 조건] = 리스트 컴프리헨션. 조건 맞는 것만 모아 새 리스트 만들기
+#   c.startswith("sensor") = 이름이 "sensor" 로 시작하나. 측정시각·판정은 빠짐
 sensor_cols = [c for c in df_clean.columns if c.startswith("sensor")]
 for c in sensor_cols:
+    # [0] = 돌려준 두 값 중 첫 번째(True/False 표시)만 사용
     m = iqr_flags(df_clean[c])[0]
+    # m & (판정 == 1) = 이상치 "이면서(&)" 불량인 줄 -> 그 개수
     n_hit = int((m & (df_clean["판정"] == 1)).sum())
     print(f"    {c}  이상치 {int(m.sum()):>3}개 / 불량 {n_hit:>2}줄")
 
+# 실행하면 sensor_09 가 이상치 41개 / 불량 20줄로 눈에 띔. 불량은 전체 20줄인데 전부 여기 걸림
 print()
 print("[4-2] 오류인가 신호인가 - sensor_09 를 판정과 겹쳐 보기")
 out_mask, (low9, high9) = iqr_flags(df_clean["sensor_09"])
 print("    정상 범위: %.2f ~ %.2f / 이상치 %d개" % (low9, high9, out_mask.sum()))
+# 실행하면 대략 이런 표가 나옴
+#   판정     -1   1
+#   False   261   0    <- 정상 범위 안: 불량 0
+#   True     21  20    <- 이상치 41개: 불량 20 전부
 print(pd.crosstab(out_mask, df_clean["판정"], rownames=["이상치"]))
 # crosstab = 두 열의 값 조합별로 몇 줄인지 세어 주는 표 (교재 14단원)
 # 이상치 줄에 불량(1)이 몰려 있으면 "신호" 쪽, 고르게 흩어져 있으면 "오류" 쪽을 의심합니다.
 # sensor_09 는 불량 20줄이 전부 이상치 안에 들어 있습니다 -> 지우면 불량 신호가 통째로 사라집니다.
 # 그래서 여기서는 지우지 않고 표시만 해 둡니다.
+# astype(int) = True/False 를 1/0 숫자로 바꿈. 없는 열 이름에 대입하면 새 열이 하나 추가됨
 df_clean["sensor_09_이상"] = out_mask.astype(int)  # 1 = 이상치 후보. 지우지 않고 표시
 
 
@@ -295,14 +376,20 @@ df_clean["sensor_09_이상"] = out_mask.astype(int)  # 1 = 이상치 후보. 지
 #   index=False      = 0,1,2... 줄 번호를 따로 저장하지 마라
 #   encoding="utf-8-sig" = 엑셀로 열어도 한글이 안 깨지게
 
+# [이 단계] 똑같은 줄을 지우고, 깨끗해진 표를 csv 로 저장 (결과물 1).
+# [공장에서는] 전송 재시도 등으로 같은 기록이 두 번 쌓이는 일이 흔함.
+#   정제본을 파일로 남겨야 동료·AI 모델이 같은 데이터로 시작함.
 print("=" * 60)
 print("[5] 중복 제거 후 저장")
+# df_clean.index[조건] = 조건이 True 인 줄 번호만. 실행하면 [10, 20, 300, 301] -> 똑같은 줄 두 쌍
 print("    중복 줄 위치:", df_clean.index[df_clean.duplicated(keep=False)].tolist())
 # keep=False = 짝꿍까지 전부 True 로 표시. 기본값(keep="first")은 두 번째부터만 표시합니다.
+# drop_duplicates() = 중복 줄 중 첫 번째만 남기고 삭제. 실행하면 302 -> 300
 df_final = df_clean.drop_duplicates()
 print("    줄 수:", len(df_clean), "->", len(df_final))
 
 clean_path = os.path.join(OUT, "1부_정제완료.csv")
+# to_csv(경로) = 표를 csv 파일로 저장. read_csv 의 반대
 df_final.to_csv(clean_path, index=False, encoding="utf-8-sig")
 print("    저장:", OUT_SHOW + "/1부_정제완료.csv", df_final.shape)
 print("    결측", df_final.isna().sum().sum(), "/ 중복", df_final.duplicated().sum())
@@ -318,6 +405,8 @@ print("    결측", df_final.isna().sum().sum(), "/ 중복", df_final.duplicated
 #
 # 그룹 통계 = 판정처럼 그룹 기준이 있으면 나눠서 잽니다. "나누고, 재고, 비교한다"
 
+# [이 단계] 정제본을 다시 읽고 평균·중앙값·표준편차, 그리고 판정별 그룹 통계를 냄.
+# [공장에서는] "불량일 때 이 센서 값이 평소와 다른가" 를 보는 게 고장 원인 찾기의 첫걸음.
 print("=" * 60)
 print("[6] 실습 5 - 정제본을 다시 불러와서 시작")
 df = pd.read_csv(clean_path, encoding="utf-8-sig")
@@ -335,6 +424,10 @@ print("    평균 - 중앙값 = %.2f" % (s5.mean() - s5.median()))
 
 print()
 print("[6-2] 판정별 그룹 통계 - sensor_01")
+# 실행하면 대략
+#          count   mean    std
+#   -1       280  75.00  21.14
+#    1        20  83.11  35.65
 print(df.groupby("판정")["sensor_01"].agg(["count", "mean", "std"]).round(2))
 # groupby("판정") = 판정 값이 같은 줄끼리 묶기 / agg([...]) = 묶음마다 여러 통계를 한 번에
 # 불량 그룹 평균이 8 정도 높지만 표준편차도 35.65 로 큽니다. 불량은 20줄뿐이라
@@ -353,18 +446,26 @@ print(df.groupby("판정")["sensor_01"].agg(["count", "mean", "std"]).round(2))
 #        사고의 원인은 아니에요. "여름" 이라는 숨은 요인이 둘 다 끌어올린 것입니다.
 #   강한 상관은 흥미로운 단서일 뿐. 원인은 추가 실험·도메인 지식으로 따로 확인합니다.
 
+# [이 단계] 숫자 열끼리 상관계수를 한 번에 구하고, 판정과 가장 관련 큰 센서를 고름.
+# [공장에서는] 센서가 수백 개라도 상관이 큰 순으로 줄 세우면 먼저 들여다볼 센서를 빨리 좁힐 수 있음.
 print("=" * 60)
 print("[7] 실습 6 - 판정과 상관이 큰 센서")
 num_cols = [c for c in df.select_dtypes(include=np.number).columns if c != "sensor_09_이상"]
 # select_dtypes(include=np.number) = 숫자 열만 고르기. 측정시각(글자)이 빠집니다.
 # 4-2 에서 만든 표시 열(sensor_09_이상)은 측정값이 아니라서 뺍니다.
+# corr() = 모든 열 쌍의 상관계수를 표(상관행렬)로. 18개 열이면 18 x 18 표
 corr = df[num_cols].corr()
 print("    상관행렬 크기:", corr.shape)
+# corr["판정"] = 상관행렬에서 판정 열만 = 각 센서와 판정의 상관 / abs() = 절댓값(음수 부호 떼기)
+#   실행하면 판정 1.000, sensor_09 0.330, sensor_10 0.133 ...
 top = corr["판정"].abs().sort_values(ascending=False)
 print(top.head(5).round(3))
 print("    ★ 1위 판정 자신(1.0)은 빼고 읽습니다. 자기 자신과는 늘 1 입니다.")
+# index[1] = 줄 세운 이름 중 두 번째. 파이썬 번호는 0 부터라 [0] 이 판정 자신, [1] 이 1위 센서
 best = top.index[1]  # 판정 다음, 가장 관련이 큰 센서
 print("    판정과 가장 관련 큰 센서:", best, "/ 상관계수(부호 포함) %.3f" % corr.loc[best, "판정"])
+# 실행하면 sensor_09 / -0.330. 음수 = 불량(1)일수록 값이 작아지는 쪽이라는 뜻
+#   아래 판정별 평균도 {-1: 859.51, 1: 856.24} 로 불량 쪽이 작음
 print(df.groupby("판정")[best].mean().round(2).to_dict(), "<- 판정별 평균")
 
 
@@ -385,15 +486,22 @@ print(df.groupby("판정")[best].mean().round(2).to_dict(), "<- 판정별 평균
 # 그래프 창이 뜨면 창을 닫아야 다음 줄로 넘어갑니다. 실행이 멈춘 것 같으면 열린 창부터 보세요.
 # 저장할 그림은 savefig 를 show 보다 먼저 씁니다. 창을 닫고 나면 빈 그림이 저장됩니다.
 
+# [이 단계] 히스토그램·박스플롯·히트맵 3장으로 앞에서 숫자로 본 것을 눈으로 확인.
+# [공장에서는] 현장 담당자에게는 숫자 표보다 그림 한 장이 빨리 통함. 이상 패턴도 그림에서 먼저 보이는 경우가 많음.
 print("=" * 60)
 print("[8] 실습 7 - 분포 · 이상치 · 상관을 그림으로")
 
 # 8-1 분포 - 막대가 어디에 몰려 있나
+# 04단원 matplotlib 순서 그대로: figure(도화지) -> 그리기 -> title -> tight_layout -> show -> close
+#   figsize=(7, 4) = 가로 7, 세로 4 인치
 plt.figure(figsize=(7, 4))
+# sns.histplot(값, bins=30) = 값 범위를 30칸으로 나눠 칸마다 몇 개인지 막대로 (05단원)
 sns.histplot(df["sensor_09"], bins=30)
 plt.title("sensor_09 분포")
+# tight_layout() = 제목·눈금 글자가 잘리지 않게 여백 자동 조정
 plt.tight_layout()
 plt.show()
+# close() = 다 쓴 그림을 메모리에서 치움. 여러 장 그릴 때 겹침 방지
 plt.close()
 
 # ※ 교재는 sensor_03 을 그립니다. 우리 파일의 sensor_03 은 이상치가 0개라
@@ -402,6 +510,7 @@ plt.close()
 # 8-2 이상치 - 상자 밖의 점이 4-2 에서 센 이상치입니다
 # 박스플롯 = 상자가 Q1~Q3(가운데 50%), 수염이 1.5 x IQR 까지, 그 밖의 점이 이상치 후보
 plt.figure(figsize=(7, 3))
+# x= 로 주면 가로 박스플롯. 상자 밖 점들이 4-2 의 이상치 41개
 sns.boxplot(x=df["sensor_09"])
 plt.title("sensor_09 이상치")
 plt.tight_layout()
@@ -410,10 +519,12 @@ plt.close()
 
 # 8-3 상관 - 색이 진할수록 강한 상관. 빨강은 같이 오름, 파랑은 반대로
 plt.figure(figsize=(10, 8))
+# cmap="coolwarm" = 파랑(-) ~ 흰색(0) ~ 빨강(+) 색 세트
 sns.heatmap(df[num_cols].corr(), cmap="coolwarm", center=0)
 # center=0 = 상관 0 을 흰색 가운데로 둡니다. 그래야 +와 -가 색으로 갈립니다.
 plt.title("센서 상관 heatmap")
 plt.tight_layout()
+# savefig(경로, dpi=120) = 그림을 파일로 저장. dpi = 해상도(인치당 점 개수). 클수록 선명·용량 큼
 plt.savefig(os.path.join(OUT, "1부_상관_heatmap.png"), dpi=120)  # show 보다 먼저
 plt.show()
 plt.close()
@@ -437,9 +548,15 @@ print("    저장:", OUT_SHOW + "/1부_상관_heatmap.png")
 # 리포트 문장은 손으로 숫자를 적지 않고 변수로 채웁니다.
 # 데이터가 바뀌면 숫자도 따라 바뀌어서 옮겨 적다 틀릴 일이 없습니다.
 
+# [이 단계] 앞에서 구한 숫자를 변수로 끼워 4단 리포트 문장을 만듦 (결과물 2).
+# [공장에서는] 분석은 행동(정비·교체)으로 이어져야 의미가 있음. 현장·관리자가 읽을 글로 바꾸는 단계.
 print("=" * 60)
 print("[9] SECOM 분석 리포트")
 n_bad = int((df["판정"] == 1).sum())
+# report1 = 사전(dict). {"키": 값} 모양. 여기선 키 = 제목, 값 = 문장
+# 문자열 여러 개를 나란히 쓰면 파이썬이 하나로 이어 붙임 ("2. 전처리" 값이 세 줄로 나뉜 이유)
+# ', '.join(목록) = 목록을 ", " 로 이어 한 문자열로. ['a', 'b'] -> "a, b"
+# {값:.3f} = 소수 셋째 자리까지, {값:.1%} = 백분율 소수 첫째 자리 (0.0667 -> 6.7%)
 report1 = {
     "1. 개요": f"반도체 공정형 센서 데이터 {len(df)}행 · 원본 22열. 목적: 불량(판정 1)과 관련 큰 센서 찾기",
     "2. 전처리": f"결측 30% 초과 {len(drop_cols)}개 열 제거({', '.join(drop_cols)}) -> "
@@ -450,6 +567,7 @@ report1 = {
     "4. 결론": f"{best} 를 우선 점검 대상으로 지정해 다음 달 정비 우선순위에 반영. "
     f"이상치·불량이 함께 나타난 센서는 일일 모니터링",
 }
+# items() = 사전에서 (키, 값) 쌍을 하나씩 꺼냄
 for k, txt in report1.items():
     print("   ", k)
     print("       ", txt)
@@ -477,24 +595,30 @@ for k, txt in report1.items():
 #   결측치     많음             거의 없음
 #   그룹 기준  판정(통과/불량)  제품타입(L/M/H)
 
+# [이 단계] 두 번째 데이터(AI4I)를 열어 구조·제품타입 분포·고장 분포·상관을 확인.
+# [공장에서는] 설비·라인이 바뀌어도 같은 순서로 분석할 수 있어야 실무에서 쓸 수 있음.
 print("=" * 60)
 print("[10] 실습 8 - AI4I 진단")
 ai = pd.read_csv(AI4I, encoding="utf-8-sig")
 print("    shape:", ai.shape, "/ 결측 총합:", ai.isna().sum().sum())
 print("    열 이름:", ai.columns.tolist())
+# 실행하면 제품타입 {'L': 410, 'M': 229, 'H': 161} / 고장여부 {0: 752, 1: 48}
 print("    제품타입 분포:", ai["제품타입"].value_counts().to_dict())
 print("    고장여부 분포:", ai["고장여부"].value_counts().to_dict())
 
 print()
 print("[10-1] 제품타입별 고장 비율")
+# 실행하면 H 0.075 / L 0.054 / M 0.061 -> H 가 가장 높음
 print(ai.groupby("제품타입")["고장여부"].mean().round(3))
 # 고장여부가 0/1 이라 평균 = 1의 비율 = 고장률. 0.05 면 100대 중 5대 꼴
 
 print()
 print("[10-2] 고장여부와 상관이 큰 측정값")
+# .columns.drop("UID") = 열 이름 목록에서 UID 만 빼기
 nc = ai.select_dtypes(include=np.number).columns.drop("UID")
 # UID 는 1~800 줄 번호라서 측정값이 아닙니다. 숫자라고 다 측정값은 아니에요.
 ai_corr = ai[nc].corr()
+# 실행하면 고장여부 자신 1.000 다음으로 공구마모_min 0.220, 토크_Nm 0.093
 print(ai_corr["고장여부"].abs().sort_values(ascending=False).round(3).head(4))
 
 
@@ -508,10 +632,13 @@ print(ai_corr["고장여부"].abs().sort_values(ascending=False).round(3).head(4
 # 이상치를 찾으면 무조건 지우지 말고, 고장과 관련 있는지 한 번 따져 봅니다.
 
 
+# [이 단계] 4번에서 만든 iqr_flags 로 이상치, duplicated 로 중복, dtype 으로 자료형을 확인하고 저장.
+# [공장에서는] 깨끗해 보이는 데이터도 확인은 꼭 함. "확인했더니 문제없음" 도 리포트에 적을 근거가 됨.
 print("=" * 60)
 print("[11] AI4I 전처리 - 이상치 · 중복 · 타입")
 tq_flag, (tq_lo, tq_hi) = iqr_flags(ai["토크_Nm"])  # 4번에서 만든 함수를 그대로
 print("    토크 정상 범위: %.1f ~ %.1f / 이상치 %d개" % (tq_lo, tq_hi, tq_flag.sum()))
+# ai.loc[조건, "열"] = 조건이 True 인 줄의 그 열만 / ~tq_flag = True/False 뒤집기(이상치가 아닌 줄)
 print("    이상치 줄의 고장률: %.3f / 나머지: %.3f"
       % (ai.loc[tq_flag, "고장여부"].mean(), ai.loc[~tq_flag, "고장여부"].mean()))
 # 토크 이상치 6줄에는 고장이 하나도 없습니다(0.000). SECOM 의 sensor_09 와 정반대예요.
@@ -526,12 +653,17 @@ for c in ["공기온도_K", "공정온도_K", "회전속도_rpm", "토크_Nm", "
 print()
 print("    중복 줄 수:", ai.duplicated().sum())
 print("    제품타입 자료형:", ai["제품타입"].dtype)
+# try / except = 에러가 나도 멈추지 말고 except 쪽을 실행하라
+#   일부러 에러를 내 보고 메시지를 보여 주려고 씀. as e = 에러 내용을 e 에 담음
+#   str(e)[:50] = 메시지 앞 50글자만. 실행하면 "Cannot perform reduction 'mean' with string dtype"
 try:
     ai.mean()  # 글자 열이 섞인 채로 평균을 내면
 except TypeError as e:
     print("    ai.mean()               : TypeError -", str(e)[:50], "...")
+# 실행하면 숫자 열 7 개 (글자 열 제품타입 1개만 빠짐)
 print("    ai.mean(numeric_only=True): 숫자 열", len(ai.mean(numeric_only=True)), "개만 계산")
 
+# 중복이 0줄이라 800줄 그대로. 그래도 같은 코드로 확인·저장해 두는 게 습관
 ai_clean = ai.drop_duplicates()
 ai_clean.to_csv(os.path.join(OUT, "2부_정제완료.csv"), index=False, encoding="utf-8-sig")
 print("    저장:", OUT_SHOW + "/2부_정제완료.csv", ai_clean.shape)
@@ -544,13 +676,23 @@ print("    저장:", OUT_SHOW + "/2부_정제완료.csv", ai_clean.shape)
 #   1) 타입별 측정값 평균 비교  2) 타입별 고장 비율
 # "어떤 등급 제품이 더 자주 고장 나나" - 품질 관리에 바로 쓰이는 정보입니다.
 
+# [이 단계] 제품타입(L/M/H)별로 측정값 평균과 고장률을 나란히 비교.
+# [공장에서는] 등급별로 고장 패턴이 다르면 점검 주기나 공구 교체 기준을 등급마다 다르게 잡을 수 있음.
 print("=" * 60)
 print("[12] 제품타입별 측정값 평균과 고장률")
+# groupby("제품타입")[[열 목록]] = 대괄호 두 겹 = 여러 열을 한꺼번에 고르기 (한 겹이면 열 하나)
+#   괄호 안에서는 줄을 바꿔 써도 한 문장으로 이어짐
 grp = ai_clean.groupby("제품타입")[
     ["공정온도_K", "회전속도_rpm", "토크_Nm", "공구마모_min", "고장여부"]
 ].mean().round(3)
+# rename(columns={옛 이름: 새 이름}) = 열 이름 바꾸기. 고장여부의 평균이 곧 고장률이라서
 grp = grp.rename(columns={"고장여부": "고장률"})
 print(grp)
+# 실행하면 대략
+#          공정온도_K  회전속도_rpm   토크_Nm  공구마모_min    고장률
+#   H     309.948  1550.733  41.762   143.658  0.075
+#   L     310.107  1548.854  40.008   128.212  0.054
+#   M     309.869  1525.603  40.873   120.747  0.061
 print("    타입별 줄 수:", ai_clean["제품타입"].value_counts().to_dict())
 # ★ H 는 161줄 중 고장 12대입니다. 고장률 차이 1~2%p 는 겨우 몇 대 차이입니다.
 print("    타입별 고장 대수:", ai_clean.groupby("제품타입")["고장여부"].sum().to_dict())
@@ -564,13 +706,18 @@ print("    타입별 고장 대수:", ai_clean.groupby("제품타입")["고장�
 # 열이 적으니 heatmap 에 annot=True 로 숫자까지 함께 적습니다.
 #   annot = 칸마다 숫자를 써 넣어라 / fmt=".2f" = 소수 둘째 자리까지
 
+# [이 단계] 측정값끼리 상관, 고장과의 상관을 보고 히트맵·산점도로 확인.
+# [공장에서는] "무엇이 고장과 같이 움직이나" 를 알면 그 값을 실시간 감시 대상으로 삼을 수 있음.
 print("=" * 60)
 print("[13] AI4I 상관 - 측정값끼리, 그리고 고장여부와")
+# loc[행 이름, 열 이름] = 표에서 칸 하나 꺼내기. 상관행렬이라 두 측정값의 상관계수가 나옴
 pair = ai_corr.loc["회전속도_rpm", "토크_Nm"]
 print("    회전속도 - 토크 상관: %.3f" % pair)
 # 교재는 "회전속도와 토크는 보통 반대로 움직인다" 고 합니다. 이 샘플에서는 -0.039 로 아주 약합니다.
 # 교재 설명과 내 숫자가 다르면 내 숫자를 믿고 적습니다. 상관은 직선 관계만 잽니다 (산점도로 확인).
 print("    공기온도 - 공정온도 상관: %.3f" % ai_corr.loc["공기온도_K", "공정온도_K"])
+# drop("고장여부") = 자기 자신(1.0) 빼기. 7번의 index[1] 과 같은 목적을 다른 방법으로
+# 실행하면 공기온도-공정온도 0.887 (아주 강함), 고장과 1위는 공구마모_min 0.220
 ai_top = ai_corr["고장여부"].drop("고장여부").abs().sort_values(ascending=False)
 ai_best = ai_top.index[0]
 print("    고장여부와 가장 관련 큰 측정값:", ai_best, "(%.3f)" % ai_top.iloc[0])
@@ -584,6 +731,8 @@ plt.close()
 
 # 두 값 관계는 산점도 - 회전속도와 토크, 고장은 색으로
 plt.figure(figsize=(7, 5))
+# data=표, x=·y= 에 열 이름 주는 방식 (05단원). hue="고장여부" = 그 값에 따라 점 색을 다르게
+#   alpha=0.6 = 투명도 (0 투명 ~ 1 불투명). 점이 겹친 곳이 진하게 보임
 sns.scatterplot(data=ai_clean, x="회전속도_rpm", y="토크_Nm", hue="고장여부", alpha=0.6)
 plt.title("회전속도 vs 토크 (고장여부별)")
 plt.tight_layout()
@@ -601,8 +750,11 @@ print("    그림 2장 (heatmap · 산점도)")
 #
 # 공구마모 "일정 수준" 을 숫자로 정하려면 고장 난 줄의 공구마모부터 봅니다.
 
+# [이 단계] 공구마모 기준선을 숫자로 정하고 AI4I 리포트 작성, 두 리포트를 표로 묶어 저장.
+# [공장에서는] "공구마모 200분 넘으면 교체" 처럼 숫자가 붙은 결론이어야 현장에서 바로 실행 가능.
 print("=" * 60)
 print("[14] AI4I 분석 리포트")
+# ai_clean.loc[고장여부 == 1, "공구마모_min"] = 고장 난 줄의 공구마모 값만 뽑기
 wear_fail = ai_clean.loc[ai_clean["고장여부"] == 1, "공구마모_min"]
 wear_ok = ai_clean.loc[ai_clean["고장여부"] == 0, "공구마모_min"]
 print("    공구마모 중앙값 - 고장 %.0f분 / 정상 %.0f분" % (wear_fail.median(), wear_ok.median()))
@@ -614,6 +766,7 @@ print("    공구마모 %d분 이상 줄의 고장률: %.3f / 미만: %.3f"
 # 고장 난 줄의 중앙값이 200분이라 200 을 잡았습니다. 넘는 줄은 고장률이 약 3.7배(0.140 / 0.038).
 # 그래도 200분은 사람이 고른 기준입니다. 180·220 으로 바꿔 가며 돌려 보세요.
 
+# idxmax() = 가장 큰 값의 이름(인덱스)을 돌려줌. max() 는 값, idxmax() 는 그 이름. 실행하면 'H'
 worst = grp["고장률"].idxmax()  # 고장률이 가장 높은 타입
 report2 = {
     "1. 개요": f"밀링머신 데이터 {len(ai_clean)}행 · 8열. 목적: 고장과 관련 큰 측정값과 제품타입 찾기",
@@ -638,8 +791,12 @@ for k, txt in report2.items():
 
 print()
 print("[14-1] 두 리포트 나란히 - 저장해서 옆 사람과 공유")
+# pd.DataFrame({"열 이름": 사전, ...}) = 사전 두 개를 열 두 개로 나란히 세운 표
+#   두 사전의 키(1. 개요 ~ 4. 결론)가 같아서 줄이 딱 맞음. 실행하면 (4, 2) 표
 compare = pd.DataFrame({"SECOM": report1, "AI4I": report2})
+# index.name = 맨 왼쪽 줄 이름 칸의 제목
 compare.index.name = "구조"
+# 여기선 index=False 를 안 씀. 줄 이름(1. 개요 등)도 내용이라 저장해야 함
 compare.to_csv(os.path.join(OUT, "리포트_비교.csv"), encoding="utf-8-sig")
 print("    저장:", OUT_SHOW + "/리포트_비교.csv", compare.shape)
 same_diff = pd.DataFrame(
@@ -653,6 +810,7 @@ print(same_diff)
 
 print()
 print("[14-2] 만든 파일 (", OUT_SHOW, ")")
+# os.listdir(폴더) = 폴더 안 파일 이름 목록 / sorted = 가나다순 정렬
 for name in sorted(os.listdir(OUT)):
     print("    ", name)
 
