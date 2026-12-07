@@ -467,22 +467,22 @@ print("dtype: ", current.dtype)
 
 # 4 - 전류 40개를 8줄 5칸으로 접고, flatten 해서 원본과 같은지 확인하세요.
 print("reshape:", current.reshape(8, 5))
-# 주의) flatten 뒤에 괄호 () 가 없어서 '실행' 이 아니라 '함수 자체' 가 찍힘
-#   실행하면 -> <built-in method flatten of numpy.ndarray object at 0x...>
-#   의도대로 하려면 current.reshape(8, 5).flatten() 처럼 괄호까지 붙여야 함
-print("flatten:", current.flatten)
-# 주의) 여기도 괄호가 없어서 배열이 아니라 함수 두 개를 비교함 -> 실행하면 False
+# (고침) 원래는 current.flatten 처럼 괄호 () 가 없어서 '실행' 이 아니라 '함수 자체' 가 찍혔음
+#   -> <built-in method flatten of numpy.ndarray object at 0x...>
+#   괄호를 붙여야 실제로 실행됨. 접은 표를 다시 펴서 40개 한 줄이 나옴
+print("flatten:", current.reshape(8, 5).flatten())
+# (고침) 원래는 np.array_equal(current.reshape, current.flatten) 이라 함수 두 개를 비교해서 False 였음
 #   np.array_equal(a, b) = 두 배열의 모양과 값이 전부 같으면 True
-#   의도대로면 np.array_equal(current, current.reshape(8, 5).flatten()) -> True
-print("원본과 같은가?:", np.array_equal(current.reshape, current.flatten))
+#   원본과 "접었다 편 것"을 비교 -> True (reshape·flatten 은 값을 바꾸지 않으니까)
+print("원본과 같은가?:", np.array_equal(current, current.reshape(8, 5).flatten()))
 # 5 - 7줄 6칸으로 접어 보고 어떤 오류가 나는지 확인하세요.
 try:
     current.reshape(7, 6)
 except ValueError as e:
-    # 참고) type(e), __name__ 사이가 쉼표라서 __name__ 이 따로 찍힘 (이 파일 이름 __main__)
-    #   실행하면 -> <class 'ValueError'> __main__ cannot reshape array of size 40 into shape (7,6)
-    #   위 예제처럼 쓰려면 type(e).__name__ (점으로 이어 붙임)
-    print(type(e), __name__, e)
+    # (고침) 원래는 type(e), __name__ 사이가 쉼표라서 __main__(이 파일 이름)이 따로 찍혔음
+    #   type(e).__name__ 처럼 점으로 이어 붙여야 오류 이름 "ValueError" 만 나옴
+    #   실행하면 -> ValueError - cannot reshape array of size 40 into shape (7,6)
+    print(type(e).__name__, "-", e)
 
 
 # ====================================
