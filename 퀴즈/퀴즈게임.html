@@ -25,19 +25,21 @@
     padding: 14px 26px; color: #fff; background: #6c4ee3; box-shadow: 0 5px 0 #4a31b0;
     transition: transform .08s;
   }
-  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #4a31b0; }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4a31b0; }
   .btn:focus-visible { outline: 4px solid #ffd23f; outline-offset: 3px; }
+  .btn:disabled { cursor: default; opacity: .45; }
   .btn.alt { background: #fff; color: #6c4ee3; box-shadow: 0 5px 0 #cfc3ff; border: 2px solid #cfc3ff; }
+  .btn.hint { background: #fff4c2; color: #8a5a00; box-shadow: 0 4px 0 #f0d36a; border: 2px solid #f0d36a; font-size: 18px; padding: 8px 18px; }
+  .btn.small { font-size: 17px; padding: 8px 16px; }
   .btn.big { font-size: 26px; padding: 18px 44px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   .row.sp { justify-content: space-between; }
   .row.c { justify-content: center; }
   .muted { color: #77739a; font-size: 18px; }
   .topbar { margin-bottom: 16px; }
-  #muteBtn { display: block; margin: 0 0 12px auto; font-size: 16px; padding: 8px 14px; }
 
   /* 타이틀 */
-  #title .panel { margin-top: 20px; padding: 48px 24px; }
+  #title .panel { margin-top: 40px; padding: 48px 24px; }
   .howto { text-align: left; display: inline-block; margin: 24px 0; font-size: 20px; }
 
   /* 스테이지 */
@@ -57,20 +59,17 @@
   .card.boss .stars .off { color: #4d4873; }
 
   /* 문제 */
-  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 10px; font-weight: bold; }
-  .hearts { color: #ff4f7b; font-size: 30px; letter-spacing: 3px; }
-  .hearts .off { color: #e6e0f0; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: bold; }
   .pill { background: #fff; border-radius: 14px; padding: 4px 14px; box-shadow: 0 3px 0 #e3d9ff; }
-  #combo { color: #ff7a00; }
-  .timebar { height: 16px; background: #fff; border-radius: 10px; overflow: hidden; margin-bottom: 14px; box-shadow: inset 0 0 0 2px #e3d9ff; }
-  .timebar div { height: 100%; width: 100%; background: #3ccf91; border-radius: 10px; }
-  .timebar div.warn { background: #ff4f7b; }
   .qtext { font-size: 24px; font-weight: bold; margin: 6px 0 14px; word-break: keep-all; overflow-wrap: anywhere; }
   pre.code {
     font-family: Consolas, "D2Coding", "Courier New", monospace; font-size: 19px; line-height: 1.45;
     background: #2d2a4a; color: #f8f8f2; border-radius: 14px; padding: 16px 18px; margin: 0 0 16px;
     white-space: pre; overflow-x: auto;
   }
+  .hints { margin-bottom: 14px; }
+  .hinttext { margin-top: 10px; background: #fff9dc; border: 2px solid #f0d36a; border-radius: 10px; padding: 10px 14px; display: none; }
+  .hinttext.on { display: block; animation: pop .25s ease-out; }
   .choices { display: grid; gap: 12px; }
   .choice {
     font: inherit; text-align: left; cursor: pointer; display: flex; gap: 14px; align-items: flex-start;
@@ -79,6 +78,7 @@
   }
   .choice:hover:not(:disabled) { border-color: #6c4ee3; }
   .choice:disabled { cursor: default; opacity: .6; }
+  .choice.removed { opacity: .3; text-decoration: line-through; border-style: dashed; box-shadow: none; }
   .choice .num { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #6c4ee3; color: #fff; display: grid; place-items: center; font-weight: bold; }
   .choice.right { border-color: #3ccf91; background: #e6fff3; opacity: 1; animation: flash .6s ease-out 2; }
   .choice.right .num { background: #3ccf91; }
@@ -93,7 +93,6 @@
   .feedback.bad .verdict { color: #e2335f; }
   .feedback .where { margin-top: 8px; font-weight: bold; color: #6c4ee3; }
   .feedback .row { margin-top: 14px; justify-content: flex-end; }
-  .gain { color: #ff7a00; font-weight: bold; }
 
   /* 결과 / 기록 */
   .bigstars { font-size: 64px; color: #ffb400; letter-spacing: 6px; }
@@ -102,6 +101,7 @@
   .stat { background: #f4f0ff; border-radius: 16px; padding: 12px; text-align: center; }
   .stat b { display: block; font-size: 30px; color: #6c4ee3; }
   ul.review { margin: 8px 0 0; padding-left: 24px; }
+  ul.review .hinted { color: #8a5a00; font-weight: bold; }
   table { width: 100%; border-collapse: collapse; font-size: 19px; }
   th, td { padding: 10px 8px; border-bottom: 2px solid #eee8ff; text-align: center; }
   th { color: #6c4ee3; }
@@ -119,16 +119,15 @@
 </head>
 <body>
 <div class="wrap">
-<button id="muteBtn" class="btn alt" type="button">♪ 소리 켬</button>
 
   <section id="title" class="screen on center">
     <div class="panel">
       <h1>데이터분석 퀘스트</h1>
-      <p class="muted">01~06 단원 복습 퀴즈 게임</p>
+      <p class="muted">01~06 단원 이해도 퀴즈 게임</p>
       <div class="howto">
-        <span style="color:#ff4f7b">♥</span> 하트 3개로 시작해요. 틀리면 하나씩 줄어요.<br>
-        문제마다 30초. 빨리 맞힐수록 보너스 점수!<br>
-        연속으로 맞히면 콤보 x1.5, x2 배율.<br>
+        시간 제한 없이 천천히 생각하고 골라요.<br>
+        막히면 <b>힌트 1</b>(설명), <b>힌트 2</b>(오답 하나 지우기).<br>
+        힌트 없이 정답 100점 · 힌트 1 70점 · 힌트 2 50점.<br>
         보기는 클릭하거나 키보드 <b>1~4</b>, 다음은 <b>Enter</b>.
       </div>
       <div><button id="startBtn" class="btn big" type="button">시작하기</button></div>
@@ -145,16 +144,21 @@
 
   <section id="play" class="screen">
     <div class="hud">
-      <span class="hearts" id="hearts"></span>
       <span class="pill" id="progress"></span>
-      <span class="pill" id="combo"></span>
       <span class="pill">점수 <span id="score">0</span></span>
+      <button id="quitBtn" class="btn alt small" type="button">그만하기</button>
     </div>
-    <div class="timebar"><div id="timeFill"></div></div>
     <div class="panel">
       <div class="muted" id="qUnit"></div>
       <div class="qtext" id="qText"></div>
       <pre class="code" id="qCode"></pre>
+      <div class="hints">
+        <div class="row">
+          <button id="hint1Btn" class="btn hint" type="button">힌트 1</button>
+          <button id="hint2Btn" class="btn hint" type="button">힌트 2 (오답 하나 지우기)</button>
+        </div>
+        <div class="hinttext" id="hintText"></div>
+      </div>
       <div class="choices" id="choices"></div>
       <div class="feedback" id="feedback">
         <div class="verdict" id="verdict"></div>
@@ -170,9 +174,9 @@
       <h2 id="resTitle"></h2>
       <div class="bigstars" id="resStars"></div>
       <div class="stats">
-        <div class="stat">점수<b id="resScore"></b></div>
+        <div class="stat">이해도<b id="resPct"></b></div>
         <div class="stat">정답<b id="resCount"></b></div>
-        <div class="stat">정확도<b id="resPct"></b></div>
+        <div class="stat">힌트 쓴 문제<b id="resHints"></b></div>
       </div>
       <p style="font-weight:bold" id="resGrade"></p>
       <div id="resReviewBox" style="text-align:left">
@@ -188,7 +192,7 @@
 
   <section id="records" class="screen">
     <div class="row sp topbar">
-      <h2 style="margin:0">내 기록 (정확도 %)</h2>
+      <h2 style="margin:0">내 기록 (이해도 %)</h2>
       <button id="recBackBtn" class="btn alt" type="button">스테이지 선택</button>
     </div>
     <div class="panel tablebox">
@@ -204,11 +208,10 @@
 <script>
 "use strict";
 // 퀴즈게임.py 가 아래 자리에 문제 데이터를 넣는다 (직접 고치지 말 것)
-const UNITS = [{"unit": "01", "title": "데이터분석이란 (파이썬 기초 도구)", "questions": [{"q": "\"이 조건(온도, 시간)이면 강도가 몇 MPa 나올까?\" 를 맞히려 한다. 정답 칸이 320MPa 같은 연속된 숫자일 때, 이 문제의 종류는?", "code": null, "choices": ["분류", "회귀", "이상 탐지", "예지보전"], "answer": 2, "explain": "정답이 연속된 숫자면 회귀다. 분류는 정답이 '불량/양품'처럼 몇 가지 중 하나일 때, 이상 탐지는 정답 칸(라벨)이 아예 없을 때 쓴다. 예지보전은 문제 종류가 아니라 설비 관리 방식의 이름이다.", "where": "01_데이터분석.py [3] 무엇을 맞히려는 건가"}, {"q": "'3개월마다 부품을 교체하는' 예방보전에 대한 설명으로 가장 알맞은 것은?", "code": null, "choices": ["부품값이 가장 적게 들고 고장도 다 막아 주는 가장 안전한 방법이다", "센서와 데이터가 반드시 있어야 쓸 수 있다", "고장이 난 뒤에 고치는 방식이다", "멀쩡한 부품을 버리게 되고, 3개월 안에 나는 고장은 못 막는다"], "answer": 4, "explain": "예방보전은 날짜 기준이라 설비의 실제 상태와 상관이 없다. 그래서 아직 쓸 수 있는 부품을 버리고, 날짜 전에 나는 고장은 못 막는다. '예방보전은 안전하다'는 흔한 오해이고, 센서가 필요한 건 예지보전, 고장 난 뒤 고치는 건 사후보전이다.", "where": "01_데이터분석.py [1] 왜 데이터 분석하나"}, {"q": "아래 코드를 실행하면 무엇이 출력될까?", "code": "vals = ['8', '12', '5']\nprint([float(v) for v in vals if float(v) > 7])", "choices": ["[8.0, 12.0]", "['8', '12']", "[12.0]", "[8.0, 12.0, 5.0]"], "answer": 1, "explain": "한 줄 for 뒤에 if 를 붙이면 조건에 맞는 것만 남는다. 7보다 큰 8과 12만 남고, float() 로 바꿨으니 8.0, 12.0 처럼 소수로 찍힌다. 글자 '8' 은 float 를 거쳤으므로 따옴표가 없고, 5는 7보다 작아 빠진다.", "where": "01_데이터분석.py [0] 파이썬 표현 미리보기 (2), 3) 한 줄 for)"}, {"q": "아래 코드는 이 단원에서 배운 '흔들림'(평균에서 떨어진 거리의 평균)을 잰다. 출력은?", "code": "v = [2, 4, 9, 5]\nm = sum(v) / len(v)\nprint(sum([abs(t - m) for t in v]) / len(v))", "choices": ["0.0", "5.0", "2.0", "7"], "answer": 3, "explain": "평균 m = 20/4 = 5. 평균과의 거리는 3, 1, 4, 0 이고 그 평균은 8/4 = 2.0 이다. abs 를 빼먹으면 +와 -가 상쇄돼 0.0 이 나오고, 5.0 은 평균, 7 은 범위(9-2)다.", "where": "01_데이터분석.py [5-2] 흩어진 정도"}, {"q": "배치별 줄 수를 세는 코드다. 실행하면 어떻게 될까?", "code": "lots = ['로트A', '로트B', '로트A', '로트C']\nfor lot in ('로트A', '로트B', '로트c'):\n    print(lot, len([x for x in lots if x == lot]))", "choices": ["'로트c' 라는 배치가 없어서 에러가 나고 멈춘다", "에러 없이 '로트c 0' 이 찍힌다. 2+1+0=3 이 전체 4와 안 맞는 것으로 실수를 알아챌 수 있다", "파이썬은 대소문자를 구분하지 않아 '로트c 1' 이 찍힌다", "'로트c' 줄은 아예 출력되지 않는다"], "answer": 2, "explain": "파이썬은 'C' 와 'c' 를 다른 글자로 본다. 그래서 맞는 줄이 하나도 없어 에러 없이 조용히 0 이 나온다. 에러가 안 나서 더 위험하므로, 배치별 합계가 전체 줄 수와 같은지 검산하는 습관이 필요하다.", "where": "01_데이터분석.py [6-1] 검산 - 배치 이름을 하나 잘못 적으면"}]}, {"unit": "02", "title": "NumPy 배열과 묶음계산", "questions": [{"q": "리스트 [1, 2, 3] * 2 와 np.array([1, 2, 3]) * 2 의 차이를 바르게 설명한 것은? (import numpy as np 는 했다고 가정)", "code": null, "choices": ["둘 다 [2, 4, 6] 이 나온다. 쓰는 방법만 다르다", "리스트는 [2, 4, 6], 배열은 [1 2 3 1 2 3] 이 나온다", "리스트는 [1, 2, 3, 1, 2, 3] (두 번 이어 붙이기), 배열은 [2 4 6] (칸마다 두 배)", "리스트는 오류가 나고, 배열만 [2 4 6] 이 나온다"], "answer": 3, "explain": "리스트 * 2 는 '두 배'가 아니라 '두 번 이어 붙이기'라서 [1, 2, 3, 1, 2, 3] 이 됩니다. 배열은 곱셈이 모든 칸에 한꺼번에 걸려서(벡터화) [2 4 6] 이 됩니다. 리스트도 오류는 나지 않습니다. 오류 없이 엉뚱한 결과가 나오는 게 함정입니다.", "where": "0. 리스트로는 왜 안 되나 - 곱셈이 곱셈이 아닌 장면"}, {"q": "다음 코드를 실행하면 무엇이 출력될까? (import numpy as np 는 했다고 가정)", "code": "a = np.array([12, 60, 15, 55])\nprint(a[a > 50])", "choices": ["[60 55]", "[False  True False  True]", "[1 3]", "[12 60 15 55]"], "answer": 1, "explain": "a > 50 이 먼저 계산돼 O/X 표 [False True False True] 가 만들어지고, a[그 표] 는 True 자리의 값만 꺼냅니다. 그래서 [60 55] 입니다. O/X 표 자체는 a > 50 만 찍었을 때의 결과이고, [1 3] 처럼 '번호'가 나오는 건 np.where(a > 50)[0] 입니다.", "where": "10. 조건으로 고르기 - 불리언 인덱싱"}, {"q": "다음 코드를 실행하면 무엇이 출력될까? (import numpy as np 는 했다고 가정)", "code": "r = np.array([1.7, -1.7, 2.6])\nprint(r.astype(int))", "choices": ["[ 2 -2  3]", "[ 1 -2  2]", "[ 2. -2.  3.]", "[ 1 -1  2]"], "answer": 4, "explain": "astype(int) 는 반올림이 아니라 소수점 아래를 그냥 떼는 '버림'입니다. 1.7 -> 1, -1.7 -> -1, 2.6 -> 2 가 됩니다. [ 2 -2  3] 은 반올림을 기대한 착각이고(실제 np.round 결과는 [ 2. -2.  3.] 처럼 소수 표기), [ 1 -2  2] 는 내림(np.floor) 쪽 값입니다.", "where": "4. astype - 자료형 바꾸기. 반올림이 아니라 버림입니다. (함정2)"}, {"q": "mct 는 shape 가 (40, 5) 인 표다(40줄 = 측정 시점, 5열 = 센서). '센서별 평균'을 구하려면 어떻게 써야 하고, 결과는 몇 개가 나올까?", "code": null, "choices": ["mct.mean(axis=1) -> 5개", "mct.mean(axis=0) -> 5개", "mct.mean(axis=0) -> 40개", "mct.mean() -> 5개"], "answer": 2, "explain": "axis 는 '무엇을 따라 훑어 없앨지'입니다. axis=0 을 주면 (40, 5) 에서 40(줄)이 사라지고 5개, 즉 열(센서)별 평균이 남습니다. axis=1 은 5가 사라져 줄별 평균 40개가 나오고, axis 를 안 주면 200개 전부의 평균 숫자 하나가 나옵니다. 바꿔 써도 오류가 안 나서 알아채기 어려운 실수입니다.", "where": "13. axis - 어느 방향으로 재는가"}, {"q": "아래 코드는 '전류가 50 넘고 그리고 토크가 100 넘는' 건수를 세려다 ValueError 가 났다. 올바르게 고친 방법과 그 결과로 맞는 것은? (import numpy as np 는 했다고 가정)", "code": "cur = np.array([62, 18, 55, 20])\ntq = np.array([147, 2, 3, 146])\nprint(((cur > 50) and (tq > 100)).sum())", "choices": ["and 를 & 로 바꾼다 -> 2", "and 를 | 로 바꾼다 -> 1", "and 를 & 로 바꾼다 -> 1", "괄호를 지우고 (cur > 50 & tq > 100).sum() 으로 쓴다 -> 1"], "answer": 3, "explain": "배열끼리 '그리고'는 and 가 아니라 & 를 씁니다. cur > 50 은 [T F T F], tq > 100 은 [T F F T] 이고, 둘 다 True 인 칸은 첫 칸뿐이라 1 건입니다. | 는 '또는'이라 3 건이 나오고, 괄호를 지우면 & 가 먼저 계산돼 버려서 다시 오류가 납니다. 각 조건은 꼭 괄호로 감싸야 합니다.", "where": "10-1. 조건 두 개를 겹칠 때 (10. 조건으로 고르기 - 불리언 인덱싱)"}]}, {"unit": "03", "title": "NumPy 센서데이터와 이상탐지", "questions": [{"q": "진동 배열 v 에 nan 이 1개 있다. 아래 코드를 실행하면 화면에 무엇이 나올까?", "code": "v = np.array([0.5, np.nan, 0.6, 0.9])\nprint((v == np.nan).sum())", "choices": ["1", "nan", "0", "오류(ValueError)가 난다"], "answer": 3, "explain": "nan 은 자기 자신과도 같지 않다고 약속돼 있어서 v == np.nan 은 모든 칸이 False 다. 그래서 개수는 0 이다. 1 을 고른 사람은 == 로 nan 을 찾을 수 있다고 착각한 것. nan 을 세려면 np.isnan(v).sum() 을 써야 한다(결과 1).", "where": "5. nan 함정 둘 - [5-1] == 로 찾아보기, [5-2] np.isnan 으로 찾기"}, {"q": "아래 코드의 출력값은?", "code": "x = np.array([10, np.nan, 20, 30])\nprint(np.nanmean(x))", "choices": ["20.0", "15.0", "nan", "0.0"], "answer": 1, "explain": "nanmean 은 nan 을 빼고 남은 값 [10, 20, 30] 만 더해(60) 남은 개수 3 으로 나눈다. 그래서 20. 15 는 60 을 전체 4개로 나눈 착각이고, nan 은 nanmean 이 아닌 그냥 mean() 을 썼을 때 나오는 값이다.", "where": "6. nanmean 으로 피하기 - [6-1] 몇 개로 나눈 평균인가"}, {"q": "사이클타임 [10, 12, 13, 14, 40] 에 사분위수(IQR) 규칙을 쓴다. q1 = 12, q3 = 14 일 때, 위쪽 경계(q3 + 1.5 x IQR)와 이상치로 잡히는 값은?", "code": null, "choices": ["위 경계 16, 이상치 40", "위 경계 20, 이상치 40", "위 경계 15.5, 이상치 40", "위 경계 17, 이상치 40"], "answer": 4, "explain": "IQR = q3 - q1 = 14 - 12 = 2. 위 경계 = 14 + 1.5 x 2 = 17 (아래 경계는 12 - 3 = 9). 9~17 밖은 40 하나. 16 은 1.5 를 빼먹고 IQR 만 더한 것, 20 은 1.5 대신 3 을 곱한 것, 15.5 는 IQR 대신 1.5 만 더한 착각이다.", "where": "11. 사분위수라는 다른 자로 검산 - [11-1] 사분위수로 한 번에"}, {"q": "[20, 21, 20, 90, 6000] 으로 평균과 표준편차를 재서 3시그마 규칙을 쓰면, 평소(약 20)의 4배가 넘는 90 의 Z점수가 약 -0.48 로 나와 이상치로 안 잡힌다. 가장 큰 이유는?", "code": null, "choices": ["90 은 원래 정상 범위 안의 값이라서", "6000 이 평균과 표준편차를 크게 부풀려 자 자체가 오염됐기 때문", "Z점수를 구할 때 절댓값(np.abs)을 안 씌웠기 때문", "임계값 3 이 너무 높아서, 2 로 낮추면 90 이 잡힌다"], "answer": 2, "explain": "6000 하나 때문에 평균이 약 1230, 표준편차가 약 2385 로 부풀어서, 이 자로 재면 90 은 오히려 평균보다 아래다. 임계값을 2 로 낮춰도 |Z| 0.48 은 안 걸리고, 절댓값을 씌워도 0.48 이다. 해결은 잡힌 큰 이상치를 빼고 다시 재거나(반복), 평균을 안 쓰는 IQR 을 쓰는 것.", "where": "10. 이상치가 자기를 숨기는 장면 (10-1 ~ 10-3), 11. 임계값을 바꿔 보기"}, {"q": "진동 값의 Z점수를 구해 3시그마 밖 개수를 세는 코드다. 오류 없이 0 이 나왔는데, 0 이 나온 진짜 원인과 올바른 고침은?", "code": "vib = np.array([0.5, 0.52, np.nan, 0.51, 0.95])\nz = (vib - vib.mean()) / vib.std()\nprint((np.abs(z) > 3).sum())", "choices": ["표준화가 아니라 정규화를 써야 한다. (vib - vib.min()) / (vib.max() - vib.min()) 로 바꾼다", "3 이 너무 높다. > 2 로 바꾸면 해결된다", "nan 때문에 mean()·std() 가 nan 이 되어 z 가 전부 nan 이다. np.nanmean·np.nanstd 로 바꾼다", "np.abs 때문에 음수가 사라져서 그렇다. np.abs 를 지운다"], "answer": 3, "explain": "nan 이 하나라도 있으면 vib.mean()·vib.std() 가 nan 이 되고, z 는 5칸 모두 nan 이다. nan 은 > 3 비교에서 항상 False 라서 오류 없이 0 이 나온다. 임계값을 2 로 내려도 nan 은 여전히 False 라 0 이고, min()·max() 도 nan 이라 정규화로 바꿔도 해결 안 된다. 그래서 nanmean·nanstd 를 써야 Z점수가 제대로 계산된다.", "where": "5. nan 함정 둘, 8. [8-3] 진동은 nanmean·nanstd 로 표준화, 9. [9-1] 같은 일을 진동으로"}]}, {"unit": "04", "title": "Matplotlib 시각화", "questions": [{"q": "설비 담당자가 '한 달 동안 모터 진동값이 주로 어느 범위에 몰려 있는지, 오른쪽 끝에 혼자 떨어진 값은 없는지' 알고 싶어 합니다. 가장 알맞은 그래프는?", "code": null, "choices": ["선 그래프 (plt.plot)", "막대 그래프 (plt.bar)", "히스토그램 (plt.hist)", "산점도 (plt.scatter)"], "answer": 3, "explain": "'값이 어디에 몰려 있나'는 분포를 묻는 질문이라 히스토그램입니다. 구간을 나눠 개수를 세 주므로 몰린 곳과 외톨이 막대가 바로 보입니다. 선 그래프는 '시간 따라 어떻게 변했나', 막대는 '항목끼리 어느 쪽이 큰가', 산점도는 '두 값이 같이 움직이나'에 답하는 그래프입니다.", "where": "8. 선이냐 막대냐 - 네 그래프 고르는 기준 / 10. 히스토그램"}, {"q": "다음 코드처럼 한 도화지를 2행 2열로 나눴습니다. 세 번째 그래프(plt.subplot(2, 2, 3))는 어느 칸에 그려질까요? (import matplotlib.pyplot as plt 는 생략)", "code": "plt.figure(figsize=(12, 8))\nplt.subplot(2, 2, 3)\nplt.hist(temps, bins=8)", "choices": ["오른쪽 위", "왼쪽 위", "오른쪽 아래", "왼쪽 아래"], "answer": 4, "explain": "칸 번호는 책 읽는 순서로 1부터 셉니다. 2행 2열이면 윗줄이 1·2, 아랫줄이 3·4라서 3번은 왼쪽 아래입니다. '위에서 아래로 먼저 센다'고 착각하면 3번을 오른쪽 위로 고르게 됩니다. 참고로 0부터 세면 ValueError가 납니다.", "where": "12. 한 화면에 여러 칸 - subplot"}, {"q": "점 44개짜리 산점도를 그리면서 alpha=0.4 를 주었습니다. alpha=0.4 의 효과로 옳은 것은? (import matplotlib.pyplot as plt 는 생략)", "code": "plt.scatter(df[\"온도\"], df[\"OP값\"], s=60, alpha=0.4)", "choices": ["점이 40% 진하기(반투명)로 찍혀서, 점이 많이 포개진 곳일수록 색이 진해 보인다", "점 크기가 기본 크기의 0.4배로 작아진다", "44개 중 40%의 점만 골라서 찍는다", "alpha 는 1에 가까울수록 투명해지므로, 0.4 는 거의 꽉 찬 색이 된다"], "answer": 1, "explain": "alpha 는 진하기(0~1)입니다. 1이 꽉 찬 색, 0.4는 40% 진하기의 반투명이라 점이 겹친 곳은 색이 쌓여 진해지고, 그래서 점이 몰린 곳(밀도)이 보입니다. 점 크기를 바꾸는 옵션은 s 이고, alpha 는 1에 가까울수록 진해집니다(투명이 아님).", "where": "11. 산점도 - 점 옵션 셋 / 11-2 기준선"}, {"q": "아래 코드를 실행해 그래프 창이 뜬 뒤 창을 닫았습니다. 그런데 저장된 lotA.png 를 열어 보니 하얀 백지였습니다. 원인은? (import matplotlib.pyplot as plt 는 생략)", "code": "plt.figure(figsize=(10, 4))\nplt.plot(lot_a[\"측정시각\"], lot_a[\"온도\"], label=\"로트A\")\nplt.title(\"로트A 측정시각별 온도 변화\")\nplt.show()\nplt.savefig(\"lotA.png\")", "choices": ["plt.legend() 를 쓰지 않아서", "savefig 를 show 뒤에 써서, 창을 닫을 때 치워진 빈 도화지를 저장했기 때문", "figure 를 plot 보다 먼저 써서 빈 도화지가 한 장 더 생겼기 때문", "savefig 에 dpi 를 주지 않아서"], "answer": 2, "explain": "창을 닫으면 그림이 치워지므로, 그 뒤에 savefig 하면 백지가 저장됩니다. savefig 는 show 바로 앞에 둡니다. legend 를 빼면 범례만 안 나올 뿐 백지가 되지는 않고, figure 를 plot 앞에 쓰는 것은 올바른 순서입니다. dpi 를 안 주면 기본 100으로 저장될 뿐입니다.", "where": "7. 제목·축 이름·파일로 저장 / 7-1 창을 닫은 뒤 저장하면"}, {"q": "아래 코드를 실행하면 화면에 무엇이 출력될까요? (import matplotlib.pyplot as plt 는 생략, 처음 실행이라 열린 도화지는 없음)", "code": "plt.plot([1, 2, 3], [855, 860, 862])\nplt.figure(figsize=(10, 4))\nprint(plt.get_fignums(), len(plt.gca().get_lines()))", "choices": ["[1] 1", "[1, 2] 1", "[1, 2] 0", "[1] 0"], "answer": 3, "explain": "plot 이 먼저 나오면 도화지가 없으니 1번 도화지(기본 크기)를 알아서 펴고 선을 그립니다. 그다음 figure 가 10x4 짜리 2번 도화지를 새로 펴고, 지금 칸(gca)은 이 빈 2번이라 선 개수는 0입니다. '크기만 바뀌겠지'라고 생각하면 [1] 1 을 고르게 됩니다. figure 는 plot 보다 먼저 써야 합니다.", "where": "6. 틀과 눈금 - figure 를 plot 뒤에 쓰면"}]}, {"unit": "05", "title": "Seaborn 시각화 리포트", "questions": [{"q": "센서값 5개 [3, 5, 6, 7, 20] 으로 박스플롯을 그리면 Q1=5, Q3=7 입니다. 수염 밖 '점(이상치)'으로 찍히는 값은?", "code": null, "choices": ["3 과 20 둘 다 (양 끝 값이니까)", "점으로 찍히는 값 없음", "20 하나만", "6 (상자 가운데 선)"], "answer": 3, "explain": "IQR = Q3 - Q1 = 7 - 5 = 2. 수염 한계는 5 - 1.5x2 = 2 ~ 7 + 1.5x2 = 10 입니다. 이 범위 밖은 20 하나뿐이라 점도 1개입니다. 3 은 가장 작은 값이지만 한계 2 보다 크니 정상 범위(수염 안)입니다. 6 은 점이 아니라 상자 가운데 선(중앙값)입니다.", "where": "10. 박스플롯 읽기 - 중앙값, 사분위수, IQR / 11. boxplot"}, {"q": "정상 285줄, 이상 12줄인 데이터로 아래처럼 판정별 온도 분포를 겹쳐 그렸더니 이상 곡선이 바닥에 깔려 거의 안 보입니다. 가장 알맞은 해결은?", "code": "sns.histplot(data=df, x=\"소입로온도\", hue=\"판정\", kde=True)", "choices": ["stat=\"density\", common_norm=False 를 더해 그룹마다 따로 비율로 맞춘다", "bins=50 으로 칸을 더 잘게 나눈다", "hue 를 빼고 x=\"판정\" 으로 바꾼다", "kde=False 로 곡선을 끈다"], "answer": 1, "explain": "세로축이 '개수'라서 12줄짜리 그룹은 막대가 낮을 수밖에 없습니다. stat=\"density\" + common_norm=False 로 그룹마다 따로 100% 로 맞추면 크기가 다른 두 그룹의 모양을 같은 잣대로 비교할 수 있습니다. bins 를 늘려도 개수 차이(285 vs 12)는 그대로라 여전히 묻힙니다.", "where": "8. hue - 단어 하나로 그룹별 색 나누기 ([8-1] 함정)"}, {"q": "열처리 데이터에서 소입로온도와 제어출력의 상관계수가 -0.74 로 나왔습니다. 리포트에 쓰기에 가장 올바른 문장은?", "code": null, "choices": ["온도가 제어출력의 원인이다", "음수(-)이므로 두 값은 관계가 약하다", "297줄 중 74% 가 이상 판정이다", "온도가 높을수록 제어출력이 낮은 강한 경향이 있다"], "answer": 4, "explain": "부호(-)는 방향(반대로 움직임), 크기 0.74 는 강도(0.7 이상이면 강함)를 뜻합니다. 그래서 '온도가 높을수록 출력이 낮은 강한 경향'이 맞습니다. 상관은 같이 움직인다는 것뿐 원인을 알려 주지 않으므로 '원인이다'는 단정입니다. 음수는 '약하다'가 아니라 '반대 방향'이라는 뜻입니다.", "where": "17. 상관계수 - 관계를 숫자 하나로 / 22. 리포트를 쓰는 법"}, {"q": "아래 코드를 실행하면 출력 결과는?", "code": "df = pd.DataFrame({\"라인\": [\"주간\", \"야간\", \"주간\", \"야간\", \"특근\"],\n                   \"온도\": [860, 852, 858, 868, 855]})\nprint(df.groupby(\"라인\")[\"온도\"].mean().to_dict())", "choices": ["{'야간': 1720, '주간': 1718, '특근': 855}", "{'야간': 860.0, '주간': 859.0, '특근': 855.0}", "{'야간': 2, '주간': 2, '특근': 1}", "{'야간': 852, '주간': 860, '특근': 855}"], "answer": 2, "explain": "groupby(\"라인\") 으로 같은 라인끼리 모으고 온도 평균을 냅니다. 야간 (852+868)/2 = 860.0, 주간 (860+858)/2 = 859.0, 특근 855.0. 결과는 가나다 순으로 정렬됩니다. 1번은 합계(sum), 3번은 개수(size), 4번은 묶음의 첫 값입니다. 야간 평균 860 은 '보통 온도' 같지만 실제론 852(낮음)와 868(높음)이 섞인 값이라는 점도 함께 기억하세요.", "where": "0. 왜 그림으로 보나 - 평균만 보면 놓치는 것 (groupby 손으로 해 보기)"}, {"q": "센서 열 5개가 있는 표 df 에서 '어떤 센서끼리 같이 움직이는지'를 한눈에 보는 히트맵을 그리려 한다. 올바른 코드는? (import seaborn as sns 는 했다고 가정)", "code": null, "choices": ["sns.heatmap(df)", "sns.heatmap(df.mean())", "sns.heatmap(df.corr(numeric_only=True), annot=True, cmap=\"coolwarm\", center=0)", "sns.heatmap(df, annot=True)"], "answer": 3, "explain": "heatmap 에는 원본 표가 아니라 상관행렬(corr)을 넣어야 '센서 짝끼리 얼마나 같이 움직이나'가 칸마다 색으로 칠해집니다. annot=True 는 칸에 숫자 표시, center=0 은 0 을 흰색 기준으로 잡아 빨강(같이 오름)·파랑(반대로 움직임)이 갈리게 합니다. sns.heatmap(df) 는 줄 수백 개 x 센서 5개 원본 값을 칠할 뿐이라 관계가 안 보입니다.", "where": "05_Seaborn_시각화_리포트.py 18. heatmap - 상관행렬을 색으로 / [18-1] annot · fmt · cmap · center"}]}, {"unit": "06", "title": "제조데이터 종합실습", "questions": [{"q": "처음 보는 설비 csv 를 받았다. 이 단원의 7단계 워크플로우 순서로 올바른 것은?", "code": null, "choices": ["불러오기 -> 통계·상관 -> 결측치 처리 -> 구조 파악 -> 이상치·중복 -> 시각화 -> 리포트", "불러오기 -> 시각화 -> 구조 파악 -> 결측치 처리 -> 통계·상관 -> 이상치·중복 -> 리포트", "불러오기 -> 구조 파악 -> 결측치 처리 -> 이상치·중복 -> 통계·상관 -> 시각화 -> 리포트", "불러오기 -> 구조 파악 -> 통계·상관 -> 결측치 처리 -> 이상치·중복 -> 시각화 -> 리포트"], "answer": 3, "explain": "한 줄 요약은 '열고, 살피고, 닦고, 재고, 그리고, 적는다' 입니다. 결측·이상치를 먼저 닦아야 평균·상관 같은 통계가 왜곡되지 않습니다. 통계를 청소보다 먼저 하는 4번이 초보가 가장 흔히 하는 착각입니다.", "where": "0. 오늘의 큰 그림 - 7단계 워크플로우"}, {"q": "desc = df.describe() 의 결과 표에서 'count' 라는 이름이 붙은 줄(행) 전체를 꺼내는 코드는?", "code": "desc = df.describe()\ncnt = ________", "choices": ["desc.iloc[\"count\"]", "desc.loc[\"count\"]", "desc[\"count\"]", "desc.loc[:, \"count\"]"], "answer": 2, "explain": "loc 은 이름표로, iloc 은 번호(0부터)로 찾습니다. 'count' 는 줄 이름이므로 desc.loc[\"count\"] 가 맞습니다. iloc 에 글자 이름을 넣으면 에러가 나고, desc[\"count\"] 와 desc.loc[:, \"count\"] 는 'count' 라는 '열'을 찾으므로 KeyError 가 납니다.", "where": "2. 요약 통계로 품질 진단 - [2-1] count 줄만"}, {"q": "측정시각(글자) 열이 섞인 표에서 빈칸을 열별 중앙값으로 채우려고 아래처럼 썼더니 TypeError 가 났다. 가장 알맞은 고침은?", "code": "df_clean = df_clean.fillna(df_clean.median())", "choices": ["median() 대신 mean() 을 쓴다", "fillna 대신 dropna() 로 빈칸 있는 줄을 모두 지운다", "fillna(0) 으로 빈칸을 0 으로 채운다", "df_clean.median(numeric_only=True) 로 숫자 열만 중앙값을 낸다"], "answer": 4, "explain": "글자 열은 중앙값을 낼 수 없어서 에러가 납니다. numeric_only=True 를 주면 숫자 열만 계산해서 열마다 자기 중앙값으로 채워집니다. mean() 도 글자 열에서는 똑같이 TypeError 가 나고, 0 으로 채우면 센서 값이 크게 왜곡됩니다. 줄을 다 지우면 데이터가 너무 줄어듭니다.", "where": "3. 결측 - 제거할까 채울까 (실습 3) / 마무리 '오늘 밟은 함정' ①"}, {"q": "아래 코드를 실행했을 때 출력되는 타입별 결과로 옳은 것은?", "code": "df = pd.DataFrame({\"타입\": [\"L\", \"L\", \"H\", \"L\"],\n                   \"고장\": [1, 1, 0, 0]})\nprint(df.drop_duplicates().groupby(\"타입\")[\"고장\"].mean())", "choices": ["H 0.0 / L 0.5", "H 0.0 / L 0.667", "H 0.0 / L 2.0", "H 1.0 / L 0.5"], "answer": 1, "explain": "drop_duplicates() 가 똑같은 줄 (L, 1) 두 번째를 지워 (L,1), (H,0), (L,0) 세 줄만 남습니다. L 은 (1+0)/2 = 0.5, H 는 0.0 입니다. 0/1 열의 평균은 곧 고장률입니다. 중복을 안 지웠다고 착각하면 L 이 0.667, 중복도 안 지우고 평균 대신 합계를 내면 L 이 2 가 됩니다.", "where": "5. 중복 제거와 정제본 저장 / 10-1 제품타입별 고장 비율"}, {"q": "어떤 센서를 IQR 로 훑었더니 이상치 41개가 나왔고, 불량 20줄이 전부 그 이상치 안에 들어 있었다. 이 단원 기준으로 가장 알맞은 처리는?", "code": null, "choices": ["이상치는 측정 오류이므로 41줄을 바로 삭제한다", "이상치를 지우지 않고 표시 열(예: sensor_09_이상)을 만들어 보존하고 신호로 주목한다", "이상치 칸을 그 열의 평균값으로 바꿔 넣는다", "이상치가 전체의 10%를 넘었으니 30% 규칙처럼 그 열을 통째로 버린다"], "answer": 2, "explain": "이상치에 불량이 몰려 있으면 오류가 아니라 '진짜 신호' 쪽입니다. 지우면 설비고장예측 AI 가 배울 불량 신호가 통째로 사라지므로 표시만 하고 남겨 둡니다. 30% 규칙은 결측(빈칸) 비율 기준이지 이상치 기준이 아니며, 평균으로 바꾸는 것도 신호를 지우는 셈입니다.", "where": "4. 이상치 - 오류인가 신호인가 / [4-2] sensor_09 를 판정과 겹쳐 보기"}]}];
+const UNITS = [{"unit": "01", "title": "데이터분석이란 (파이썬 기초 도구)", "questions": [{"q": "\"이 조건(온도, 시간)이면 강도가 몇 MPa 나올까?\" 를 맞히려 한다. 정답 칸이 320MPa 같은 연속된 숫자일 때, 이 문제의 종류는?", "code": null, "choices": ["분류", "회귀", "이상 탐지", "예지보전"], "answer": 2, "hint": "정답 칸에 들어갈 값이 '몇 가지 중 하나'인지, '쭉 이어지는 숫자'인지부터 따져 보세요.", "explain": "정답이 연속된 숫자면 회귀다. 분류는 정답이 '불량/양품'처럼 몇 가지 중 하나일 때, 이상 탐지는 정답 칸(라벨)이 아예 없을 때 쓴다. 예지보전은 문제 종류가 아니라 설비 관리 방식의 이름이다.", "where": "01_데이터분석.py [3] 무엇을 맞히려는 건가"}, {"q": "'3개월마다 부품을 교체하는' 예방보전에 대한 설명으로 가장 알맞은 것은?", "code": null, "choices": ["부품값이 가장 적게 들고 고장도 다 막아 주는 가장 안전한 방법이다", "센서와 데이터가 반드시 있어야 쓸 수 있다", "고장이 난 뒤에 고치는 방식이다", "멀쩡한 부품을 버리게 되고, 3개월 안에 나는 고장은 못 막는다"], "answer": 4, "hint": "예방보전은 달력(날짜)을 보고 바꾸는 방식이에요. 설비의 실제 상태와 상관없이 바꾸면 무엇이 생길지 떠올려 보세요.", "explain": "예방보전은 날짜 기준이라 설비의 실제 상태와 상관이 없다. 그래서 아직 쓸 수 있는 부품을 버리고, 날짜 전에 나는 고장은 못 막는다. '예방보전은 안전하다'는 흔한 오해이고, 센서가 필요한 건 예지보전, 고장 난 뒤 고치는 건 사후보전이다.", "where": "01_데이터분석.py [1] 왜 데이터 분석하나"}, {"q": "아래 코드를 실행하면 무엇이 출력될까?", "code": "vals = ['8', '12', '5']\nprint([float(v) for v in vals if float(v) > 7])", "choices": ["[8.0, 12.0]", "['8', '12']", "[12.0]", "[8.0, 12.0, 5.0]"], "answer": 1, "hint": "한 줄 for 뒤의 if 는 체처럼 조건에 맞는 것만 남겨요. float() 를 거친 값에 따옴표가 남는지도 함께 보세요.", "explain": "한 줄 for 뒤에 if 를 붙이면 조건에 맞는 것만 남는다. 7보다 큰 8과 12만 남고, float() 로 바꿨으니 8.0, 12.0 처럼 소수로 찍힌다. 글자 '8' 은 float 를 거쳤으므로 따옴표가 없고, 5는 7보다 작아 빠진다.", "where": "01_데이터분석.py [0] 파이썬 표현 미리보기 (2), 3) 한 줄 for)"}, {"q": "아래 코드는 이 단원에서 배운 '흔들림'(평균에서 떨어진 거리의 평균)을 잰다. 출력은?", "code": "v = [2, 4, 9, 5]\nm = sum(v) / len(v)\nprint(sum([abs(t - m) for t in v]) / len(v))", "choices": ["0.0", "5.0", "2.0", "7"], "answer": 3, "hint": "먼저 평균 m 부터 구해 보세요. 그다음 각 값이 평균에서 떨어진 거리를 abs 로 음수 없이 재면 돼요.", "explain": "평균 m = 20/4 = 5. 평균과의 거리는 3, 1, 4, 0 이고 그 평균은 8/4 = 2.0 이다. abs 를 빼먹으면 +와 -가 상쇄돼 0.0 이 나오고, 5.0 은 평균, 7 은 범위(9-2)다.", "where": "01_데이터분석.py [5-2] 흩어진 정도"}, {"q": "배치별 줄 수를 세는 코드다. 실행하면 어떻게 될까?", "code": "lots = ['로트A', '로트B', '로트A', '로트C']\nfor lot in ('로트A', '로트B', '로트c'):\n    print(lot, len([x for x in lots if x == lot]))", "choices": ["'로트c' 라는 배치가 없어서 에러가 나고 멈춘다", "에러 없이 '로트c 0' 이 찍힌다. 2+1+0=3 이 전체 4와 안 맞는 것으로 실수를 알아챌 수 있다", "파이썬은 대소문자를 구분하지 않아 '로트c 1' 이 찍힌다", "'로트c' 줄은 아예 출력되지 않는다"], "answer": 2, "hint": "파이썬은 대문자와 소문자를 같은 글자로 볼까요? 조건에 맞는 줄이 하나도 없을 때 한 줄 for 가 무엇을 만드는지도 떠올려 보세요.", "explain": "파이썬은 'C' 와 'c' 를 다른 글자로 본다. 그래서 맞는 줄이 하나도 없어 에러 없이 조용히 0 이 나온다. 에러가 안 나서 더 위험하므로, 배치별 합계가 전체 줄 수와 같은지 검산하는 습관이 필요하다.", "where": "01_데이터분석.py [6-1] 검산 - 배치 이름을 하나 잘못 적으면"}]}, {"unit": "02", "title": "NumPy 배열과 묶음계산", "questions": [{"q": "리스트 [1, 2, 3] * 2 와 np.array([1, 2, 3]) * 2 의 차이를 바르게 설명한 것은? (import numpy as np 는 했다고 가정)", "code": null, "choices": ["둘 다 [2, 4, 6] 이 나온다. 쓰는 방법만 다르다", "리스트는 [2, 4, 6], 배열은 [1 2 3 1 2 3] 이 나온다", "리스트는 [1, 2, 3, 1, 2, 3] (두 번 이어 붙이기), 배열은 [2 4 6] (칸마다 두 배)", "리스트는 오류가 나고, 배열만 [2 4 6] 이 나온다"], "answer": 3, "hint": "리스트는 장바구니, 배열은 계란판이에요. 같은 * 2 라도 리스트와 배열에서 뜻이 다르다는 점을 떠올려 보세요.", "explain": "리스트 * 2 는 '두 배'가 아니라 '두 번 이어 붙이기'라서 [1, 2, 3, 1, 2, 3] 이 됩니다. 배열은 곱셈이 모든 칸에 한꺼번에 걸려서(벡터화) [2 4 6] 이 됩니다. 리스트도 오류는 나지 않습니다. 오류 없이 엉뚱한 결과가 나오는 게 함정입니다.", "where": "0. 리스트로는 왜 안 되나 - 곱셈이 곱셈이 아닌 장면"}, {"q": "다음 코드를 실행하면 무엇이 출력될까? (import numpy as np 는 했다고 가정)", "code": "a = np.array([12, 60, 15, 55])\nprint(a[a > 50])", "choices": ["[60 55]", "[False  True False  True]", "[1 3]", "[12 60 15 55]"], "answer": 1, "hint": "대괄호 안의 a > 50 이 먼저 O/X 표를 만들어요. 그 O/X 표를 대괄호에 넣으면 체로 거르듯 무엇이 남는지 생각해 보세요.", "explain": "a > 50 이 먼저 계산돼 O/X 표 [False True False True] 가 만들어지고, a[그 표] 는 True 자리의 값만 꺼냅니다. 그래서 [60 55] 입니다. O/X 표 자체는 a > 50 만 찍었을 때의 결과이고, [1 3] 처럼 '번호'가 나오는 건 np.where(a > 50)[0] 입니다.", "where": "10. 조건으로 고르기 - 불리언 인덱싱"}, {"q": "다음 코드를 실행하면 무엇이 출력될까? (import numpy as np 는 했다고 가정)", "code": "r = np.array([1.7, -1.7, 2.6])\nprint(r.astype(int))", "choices": ["[ 2 -2  3]", "[ 1 -2  2]", "[ 2. -2.  3.]", "[ 1 -1  2]"], "answer": 4, "hint": "astype(int) 가 소수점 아래를 반올림하는지, 그냥 떼어 내는지 떠올려 보세요. 음수도 같은 규칙을 따라요.", "explain": "astype(int) 는 반올림이 아니라 소수점 아래를 그냥 떼는 '버림'입니다. 1.7 -> 1, -1.7 -> -1, 2.6 -> 2 가 됩니다. [ 2 -2  3] 은 반올림을 기대한 착각이고(실제 np.round 결과는 [ 2. -2.  3.] 처럼 소수 표기), [ 1 -2  2] 는 내림(np.floor) 쪽 값입니다.", "where": "4. astype - 자료형 바꾸기. 반올림이 아니라 버림입니다. (함정2)"}, {"q": "mct 는 shape 가 (40, 5) 인 표다(40줄 = 측정 시점, 5열 = 센서). '센서별 평균'을 구하려면 어떻게 써야 하고, 결과는 몇 개가 나올까?", "code": null, "choices": ["mct.mean(axis=1) -> 5개", "mct.mean(axis=0) -> 5개", "mct.mean(axis=0) -> 40개", "mct.mean() -> 5개"], "answer": 2, "hint": "axis 는 '그 방향을 훑어 없앤다'는 뜻이에요. (40, 5) 에서 어느 쪽이 사라져야 센서마다 하나씩 남을지 생각해 보세요.", "explain": "axis 는 '무엇을 따라 훑어 없앨지'입니다. axis=0 을 주면 (40, 5) 에서 40(줄)이 사라지고 5개, 즉 열(센서)별 평균이 남습니다. axis=1 은 5가 사라져 줄별 평균 40개가 나오고, axis 를 안 주면 200개 전부의 평균 숫자 하나가 나옵니다. 바꿔 써도 오류가 안 나서 알아채기 어려운 실수입니다.", "where": "13. axis - 어느 방향으로 재는가"}, {"q": "아래 코드는 '전류가 50 넘고 그리고 토크가 100 넘는' 건수를 세려다 ValueError 가 났다. 올바르게 고친 방법과 그 결과로 맞는 것은? (import numpy as np 는 했다고 가정)", "code": "cur = np.array([62, 18, 55, 20])\ntq = np.array([147, 2, 3, 146])\nprint(((cur > 50) and (tq > 100)).sum())", "choices": ["and 를 & 로 바꾼다 -> 2", "and 를 | 로 바꾼다 -> 1", "and 를 & 로 바꾼다 -> 1", "괄호를 지우고 (cur > 50 & tq > 100).sum() 으로 쓴다 -> 1"], "answer": 3, "hint": "배열끼리 '그리고'는 파이썬 and 와 다른 기호를 써요. 고친 뒤 두 O/X 표에서 둘 다 O 인 칸을 직접 세어 보세요.", "explain": "배열끼리 '그리고'는 and 가 아니라 & 를 씁니다. cur > 50 은 [T F T F], tq > 100 은 [T F F T] 이고, 둘 다 True 인 칸은 첫 칸뿐이라 1 건입니다. | 는 '또는'이라 3 건이 나오고, 괄호를 지우면 & 가 먼저 계산돼 버려서 다시 오류가 납니다. 각 조건은 꼭 괄호로 감싸야 합니다.", "where": "10-1. 조건 두 개를 겹칠 때 (10. 조건으로 고르기 - 불리언 인덱싱)"}]}, {"unit": "03", "title": "NumPy 센서데이터와 이상탐지", "questions": [{"q": "진동 배열 v 에 nan 이 1개 있다. 아래 코드를 실행하면 화면에 무엇이 나올까?", "code": "v = np.array([0.5, np.nan, 0.6, 0.9])\nprint((v == np.nan).sum())", "choices": ["1", "nan", "0", "오류(ValueError)가 난다"], "answer": 3, "hint": "nan 은 '값 없음' 표지라 == 로 비교할 때 특별한 약속이 있어요. 빈칸을 셀 때 이 단원에서 == 대신 무엇을 썼는지 떠올려 보세요.", "explain": "nan 은 자기 자신과도 같지 않다고 약속돼 있어서 v == np.nan 은 모든 칸이 False 다. 그래서 개수는 0 이다. 1 을 고른 사람은 == 로 nan 을 찾을 수 있다고 착각한 것. nan 을 세려면 np.isnan(v).sum() 을 써야 한다(결과 1).", "where": "5. nan 함정 둘 - [5-1] == 로 찾아보기, [5-2] np.isnan 으로 찾기"}, {"q": "아래 코드의 출력값은?", "code": "x = np.array([10, np.nan, 20, 30])\nprint(np.nanmean(x))", "choices": ["20.0", "15.0", "nan", "0.0"], "answer": 1, "hint": "nanmean 은 nan 칸을 빼고 계산해요. 더하는 값뿐 아니라 '몇 개로 나누는지'도 nan 을 뺀 개수인지 확인해 보세요.", "explain": "nanmean 은 nan 을 빼고 남은 값 [10, 20, 30] 만 더해(60) 남은 개수 3 으로 나눈다. 그래서 20. 15 는 60 을 전체 4개로 나눈 착각이고, nan 은 nanmean 이 아닌 그냥 mean() 을 썼을 때 나오는 값이다.", "where": "6. nanmean 으로 피하기 - [6-1] 몇 개로 나눈 평균인가"}, {"q": "사이클타임 [10, 12, 13, 14, 40] 에 사분위수(IQR) 규칙을 쓴다. q1 = 12, q3 = 14 일 때, 위쪽 경계(q3 + 1.5 x IQR)와 이상치로 잡히는 값은?", "code": null, "choices": ["위 경계 16, 이상치 40", "위 경계 20, 이상치 40", "위 경계 15.5, 이상치 40", "위 경계 17, 이상치 40"], "answer": 4, "hint": "먼저 IQR = q3 - q1 부터 구해 보세요. 그다음 IQR 에 1.5 를 곱해 q3 에 더하면 위쪽 경계예요.", "explain": "IQR = q3 - q1 = 14 - 12 = 2. 위 경계 = 14 + 1.5 x 2 = 17 (아래 경계는 12 - 3 = 9). 9~17 밖은 40 하나. 16 은 1.5 를 빼먹고 IQR 만 더한 것, 20 은 1.5 대신 3 을 곱한 것, 15.5 는 IQR 대신 1.5 만 더한 착각이다.", "where": "11. 사분위수라는 다른 자로 검산 - [11-1] 사분위수로 한 번에"}, {"q": "[20, 21, 20, 90, 6000] 으로 평균과 표준편차를 재서 3시그마 규칙을 쓰면, 평소(약 20)의 4배가 넘는 90 의 Z점수가 약 -0.48 로 나와 이상치로 안 잡힌다. 가장 큰 이유는?", "code": null, "choices": ["90 은 원래 정상 범위 안의 값이라서", "6000 이 평균과 표준편차를 크게 부풀려 자 자체가 오염됐기 때문", "Z점수를 구할 때 절댓값(np.abs)을 안 씌웠기 때문", "임계값 3 이 너무 높아서, 2 로 낮추면 90 이 잡힌다"], "answer": 2, "hint": "반 평균 키를 낼 때 230cm 학생 한 명이 끼면 평균이 어떻게 될까요? Z점수의 기준이 무엇으로 만들어지는지 떠올려 보세요.", "explain": "6000 하나 때문에 평균이 약 1230, 표준편차가 약 2385 로 부풀어서, 이 자로 재면 90 은 오히려 평균보다 아래다. 임계값을 2 로 낮춰도 |Z| 0.48 은 안 걸리고, 절댓값을 씌워도 0.48 이다. 해결은 잡힌 큰 이상치를 빼고 다시 재거나(반복), 평균을 안 쓰는 IQR 을 쓰는 것.", "where": "10. 이상치가 자기를 숨기는 장면 (10-1 ~ 10-3), 11. 임계값을 바꿔 보기"}, {"q": "진동 값의 Z점수를 구해 3시그마 밖 개수를 세는 코드다. 오류 없이 0 이 나왔는데, 0 이 나온 진짜 원인과 올바른 고침은?", "code": "vib = np.array([0.5, 0.52, np.nan, 0.51, 0.95])\nz = (vib - vib.mean()) / vib.std()\nprint((np.abs(z) > 3).sum())", "choices": ["표준화가 아니라 정규화를 써야 한다. (vib - vib.min()) / (vib.max() - vib.min()) 로 바꾼다", "3 이 너무 높다. > 2 로 바꾸면 해결된다", "nan 때문에 mean()·std() 가 nan 이 되어 z 가 전부 nan 이다. np.nanmean·np.nanstd 로 바꾼다", "np.abs 때문에 음수가 사라져서 그렇다. np.abs 를 지운다"], "answer": 3, "hint": "nan 이 하나라도 섞인 배열에 mean() 을 걸면 무엇이 나오는지 먼저 떠올려 보세요. 그 값으로 만든 z 를 > 3 과 비교하면 어떻게 될까요?", "explain": "nan 이 하나라도 있으면 vib.mean()·vib.std() 가 nan 이 되고, z 는 5칸 모두 nan 이다. nan 은 > 3 비교에서 항상 False 라서 오류 없이 0 이 나온다. 임계값을 2 로 내려도 nan 은 여전히 False 라 0 이고, min()·max() 도 nan 이라 정규화로 바꿔도 해결 안 된다. 그래서 nanmean·nanstd 를 써야 Z점수가 제대로 계산된다.", "where": "5. nan 함정 둘, 8. [8-3] 진동은 nanmean·nanstd 로 표준화, 9. [9-1] 같은 일을 진동으로"}]}, {"unit": "04", "title": "Matplotlib 시각화", "questions": [{"q": "설비 담당자가 '한 달 동안 모터 진동값이 주로 어느 범위에 몰려 있는지, 오른쪽 끝에 혼자 떨어진 값은 없는지' 알고 싶어 합니다. 가장 알맞은 그래프는?", "code": null, "choices": ["선 그래프 (plt.plot)", "막대 그래프 (plt.bar)", "히스토그램 (plt.hist)", "산점도 (plt.scatter)"], "answer": 3, "hint": "'값이 주로 어느 범위에 몰려 있나'는 분포를 묻는 질문이에요. 네 그래프가 각각 어떤 질문에 답하는지 떠올려 보세요.", "explain": "'값이 어디에 몰려 있나'는 분포를 묻는 질문이라 히스토그램입니다. 구간을 나눠 개수를 세 주므로 몰린 곳과 외톨이 막대가 바로 보입니다. 선 그래프는 '시간 따라 어떻게 변했나', 막대는 '항목끼리 어느 쪽이 큰가', 산점도는 '두 값이 같이 움직이나'에 답하는 그래프입니다.", "where": "8. 선이냐 막대냐 - 네 그래프 고르는 기준 / 10. 히스토그램"}, {"q": "다음 코드처럼 한 도화지를 2행 2열로 나눴습니다. 세 번째 그래프(plt.subplot(2, 2, 3))는 어느 칸에 그려질까요? (import matplotlib.pyplot as plt 는 생략)", "code": "plt.figure(figsize=(12, 8))\nplt.subplot(2, 2, 3)\nplt.hist(temps, bins=8)", "choices": ["오른쪽 위", "왼쪽 위", "오른쪽 아래", "왼쪽 아래"], "answer": 4, "hint": "칸 번호는 1부터 셉니다. 책을 읽을 때 어느 방향으로 먼저 읽어 나가는지 떠올려 보세요.", "explain": "칸 번호는 책 읽는 순서로 1부터 셉니다. 2행 2열이면 윗줄이 1·2, 아랫줄이 3·4라서 3번은 왼쪽 아래입니다. '위에서 아래로 먼저 센다'고 착각하면 3번을 오른쪽 위로 고르게 됩니다. 참고로 0부터 세면 ValueError가 납니다.", "where": "12. 한 화면에 여러 칸 - subplot"}, {"q": "점 44개짜리 산점도를 그리면서 alpha=0.4 를 주었습니다. alpha=0.4 의 효과로 옳은 것은? (import matplotlib.pyplot as plt 는 생략)", "code": "plt.scatter(df[\"온도\"], df[\"OP값\"], s=60, alpha=0.4)", "choices": ["점이 40% 진하기(반투명)로 찍혀서, 점이 많이 포개진 곳일수록 색이 진해 보인다", "점 크기가 기본 크기의 0.4배로 작아진다", "44개 중 40%의 점만 골라서 찍는다", "alpha 는 1에 가까울수록 투명해지므로, 0.4 는 거의 꽉 찬 색이 된다"], "answer": 1, "hint": "alpha 는 색 셀로판지처럼 진하기(0~1)를 정하는 옵션이에요. 1 이 어떤 상태였는지, 점 크기는 어떤 옵션이 정했는지 떠올려 보세요.", "explain": "alpha 는 진하기(0~1)입니다. 1이 꽉 찬 색, 0.4는 40% 진하기의 반투명이라 점이 겹친 곳은 색이 쌓여 진해지고, 그래서 점이 몰린 곳(밀도)이 보입니다. 점 크기를 바꾸는 옵션은 s 이고, alpha 는 1에 가까울수록 진해집니다(투명이 아님).", "where": "11. 산점도 - 점 옵션 셋 / 11-2 기준선"}, {"q": "아래 코드를 실행해 그래프 창이 뜬 뒤 창을 닫았습니다. 그런데 저장된 lotA.png 를 열어 보니 하얀 백지였습니다. 원인은? (import matplotlib.pyplot as plt 는 생략)", "code": "plt.figure(figsize=(10, 4))\nplt.plot(lot_a[\"측정시각\"], lot_a[\"온도\"], label=\"로트A\")\nplt.title(\"로트A 측정시각별 온도 변화\")\nplt.show()\nplt.savefig(\"lotA.png\")", "choices": ["plt.legend() 를 쓰지 않아서", "savefig 를 show 뒤에 써서, 창을 닫을 때 치워진 빈 도화지를 저장했기 때문", "figure 를 plot 보다 먼저 써서 빈 도화지가 한 장 더 생겼기 때문", "savefig 에 dpi 를 주지 않아서"], "answer": 2, "hint": "plt.show() 에서 창이 뜨고 멈췄다가, 창을 닫아야 다음 줄로 가요. 줄 순서를 따라가며 savefig 가 언제 실행되는지 짚어 보세요.", "explain": "창을 닫으면 그림이 치워지므로, 그 뒤에 savefig 하면 백지가 저장됩니다. savefig 는 show 바로 앞에 둡니다. legend 를 빼면 범례만 안 나올 뿐 백지가 되지는 않고, figure 를 plot 앞에 쓰는 것은 올바른 순서입니다. dpi 를 안 주면 기본 100으로 저장될 뿐입니다.", "where": "7. 제목·축 이름·파일로 저장 / 7-1 창을 닫은 뒤 저장하면"}, {"q": "아래 코드를 실행하면 화면에 무엇이 출력될까요? (import matplotlib.pyplot as plt 는 생략, 처음 실행이라 열린 도화지는 없음)", "code": "plt.plot([1, 2, 3], [855, 860, 862])\nplt.figure(figsize=(10, 4))\nprint(plt.get_fignums(), len(plt.gca().get_lines()))", "choices": ["[1] 1", "[1, 2] 1", "[1, 2] 0", "[1] 0"], "answer": 3, "hint": "도화지가 없을 때 plot 을 부르면 matplotlib 이 알아서 한 장을 펴요. 그다음 figure 가 새 도화지를 펴는지, 크기만 바꾸는지 생각해 보세요.", "explain": "plot 이 먼저 나오면 도화지가 없으니 1번 도화지(기본 크기)를 알아서 펴고 선을 그립니다. 그다음 figure 가 10x4 짜리 2번 도화지를 새로 펴고, 지금 칸(gca)은 이 빈 2번이라 선 개수는 0입니다. '크기만 바뀌겠지'라고 생각하면 [1] 1 을 고르게 됩니다. figure 는 plot 보다 먼저 써야 합니다.", "where": "6. 틀과 눈금 - figure 를 plot 뒤에 쓰면"}]}, {"unit": "05", "title": "Seaborn 시각화 리포트", "questions": [{"q": "센서값 5개 [3, 5, 6, 7, 20] 으로 박스플롯을 그리면 Q1=5, Q3=7 입니다. 수염 밖 '점(이상치)'으로 찍히는 값은?", "code": null, "choices": ["3 과 20 둘 다 (양 끝 값이니까)", "점으로 찍히는 값 없음", "20 하나만", "6 (상자 가운데 선)"], "answer": 3, "hint": "먼저 IQR = Q3 - Q1 을 구하고, 상자 양쪽으로 1.5 x IQR 만큼 수염 한계를 그어 보세요. 그 밖의 값만 점으로 찍혀요.", "explain": "IQR = Q3 - Q1 = 7 - 5 = 2. 수염 한계는 5 - 1.5x2 = 2 ~ 7 + 1.5x2 = 10 입니다. 이 범위 밖은 20 하나뿐이라 점도 1개입니다. 3 은 가장 작은 값이지만 한계 2 보다 크니 정상 범위(수염 안)입니다. 6 은 점이 아니라 상자 가운데 선(중앙값)입니다.", "where": "10. 박스플롯 읽기 - 중앙값, 사분위수, IQR / 11. boxplot"}, {"q": "정상 285줄, 이상 12줄인 데이터로 아래처럼 판정별 온도 분포를 겹쳐 그렸더니 이상 곡선이 바닥에 깔려 거의 안 보입니다. 가장 알맞은 해결은?", "code": "sns.histplot(data=df, x=\"소입로온도\", hue=\"판정\", kde=True)", "choices": ["stat=\"density\", common_norm=False 를 더해 그룹마다 따로 비율로 맞춘다", "bins=50 으로 칸을 더 잘게 나눈다", "hue 를 빼고 x=\"판정\" 으로 바꾼다", "kde=False 로 곡선을 끈다"], "answer": 1, "hint": "세로축이 '개수'면 12줄짜리 그룹은 막대가 낮을 수밖에 없어요. 12명 반과 285명 반을 같은 잣대로 비교하려면 무엇으로 재야 할까요?", "explain": "세로축이 '개수'라서 12줄짜리 그룹은 막대가 낮을 수밖에 없습니다. stat=\"density\" + common_norm=False 로 그룹마다 따로 100% 로 맞추면 크기가 다른 두 그룹의 모양을 같은 잣대로 비교할 수 있습니다. bins 를 늘려도 개수 차이(285 vs 12)는 그대로라 여전히 묻힙니다.", "where": "8. hue - 단어 하나로 그룹별 색 나누기 ([8-1] 함정)"}, {"q": "열처리 데이터에서 소입로온도와 제어출력의 상관계수가 -0.74 로 나왔습니다. 리포트에 쓰기에 가장 올바른 문장은?", "code": null, "choices": ["온도가 제어출력의 원인이다", "음수(-)이므로 두 값은 관계가 약하다", "297줄 중 74% 가 이상 판정이다", "온도가 높을수록 제어출력이 낮은 강한 경향이 있다"], "answer": 4, "hint": "상관계수의 부호(+/-)는 방향, 크기는 강도를 뜻해요. 같이 움직인다는 것만으로 원인이라 말할 수 있는지도 따져 보세요.", "explain": "부호(-)는 방향(반대로 움직임), 크기 0.74 는 강도(0.7 이상이면 강함)를 뜻합니다. 그래서 '온도가 높을수록 출력이 낮은 강한 경향'이 맞습니다. 상관은 같이 움직인다는 것뿐 원인을 알려 주지 않으므로 '원인이다'는 단정입니다. 음수는 '약하다'가 아니라 '반대 방향'이라는 뜻입니다.", "where": "17. 상관계수 - 관계를 숫자 하나로 / 22. 리포트를 쓰는 법"}, {"q": "아래 코드를 실행하면 출력 결과는?", "code": "df = pd.DataFrame({\"라인\": [\"주간\", \"야간\", \"주간\", \"야간\", \"특근\"],\n                   \"온도\": [860, 852, 858, 868, 855]})\nprint(df.groupby(\"라인\")[\"온도\"].mean().to_dict())", "choices": ["{'야간': 1720, '주간': 1718, '특근': 855}", "{'야간': 860.0, '주간': 859.0, '특근': 855.0}", "{'야간': 2, '주간': 2, '특근': 1}", "{'야간': 852, '주간': 860, '특근': 855}"], "answer": 2, "hint": "groupby 는 반별로 모아서 반 평균 내기예요. 먼저 같은 라인끼리 온도를 모은 뒤, 마지막에 어떤 계산(.mean)을 하는지 보세요.", "explain": "groupby(\"라인\") 으로 같은 라인끼리 모으고 온도 평균을 냅니다. 야간 (852+868)/2 = 860.0, 주간 (860+858)/2 = 859.0, 특근 855.0. 결과는 가나다 순으로 정렬됩니다. 1번은 합계(sum), 3번은 개수(size), 4번은 묶음의 첫 값입니다. 야간 평균 860 은 '보통 온도' 같지만 실제론 852(낮음)와 868(높음)이 섞인 값이라는 점도 함께 기억하세요.", "where": "0. 왜 그림으로 보나 - 평균만 보면 놓치는 것 (groupby 손으로 해 보기)"}, {"q": "센서 열 5개가 있는 표 df 에서 '어떤 센서끼리 같이 움직이는지'를 한눈에 보는 히트맵을 그리려 한다. 올바른 코드는? (import seaborn as sns 는 했다고 가정)", "code": null, "choices": ["sns.heatmap(df)", "sns.heatmap(df.mean())", "sns.heatmap(df.corr(numeric_only=True), annot=True, cmap=\"coolwarm\", center=0)", "sns.heatmap(df, annot=True)"], "answer": 3, "hint": "히트맵은 표의 칸을 값 크기대로 색칠해요. '센서끼리 같이 움직이는 정도'를 숫자로 만든 표가 무엇이었는지 먼저 떠올려 보세요.", "explain": "heatmap 에는 원본 표가 아니라 상관행렬(corr)을 넣어야 '센서 짝끼리 얼마나 같이 움직이나'가 칸마다 색으로 칠해집니다. annot=True 는 칸에 숫자 표시, center=0 은 0 을 흰색 기준으로 잡아 빨강(같이 오름)·파랑(반대로 움직임)이 갈리게 합니다. sns.heatmap(df) 는 줄 수백 개 x 센서 5개 원본 값을 칠할 뿐이라 관계가 안 보입니다.", "where": "05_Seaborn_시각화_리포트.py 18. heatmap - 상관행렬을 색으로 / [18-1] annot · fmt · cmap · center"}]}, {"unit": "06", "title": "제조데이터 종합실습", "questions": [{"q": "처음 보는 설비 csv 를 받았다. 이 단원의 7단계 워크플로우 순서로 올바른 것은?", "code": null, "choices": ["불러오기 -> 통계·상관 -> 결측치 처리 -> 구조 파악 -> 이상치·중복 -> 시각화 -> 리포트", "불러오기 -> 시각화 -> 구조 파악 -> 결측치 처리 -> 통계·상관 -> 이상치·중복 -> 리포트", "불러오기 -> 구조 파악 -> 결측치 처리 -> 이상치·중복 -> 통계·상관 -> 시각화 -> 리포트", "불러오기 -> 구조 파악 -> 통계·상관 -> 결측치 처리 -> 이상치·중복 -> 시각화 -> 리포트"], "answer": 3, "hint": "빈칸이나 튀는 값이 섞인 채로 평균·상관을 재면 어떻게 될지 생각해 보세요. 그러면 '재기'와 '닦기' 중 무엇이 먼저일지 보여요.", "explain": "한 줄 요약은 '열고, 살피고, 닦고, 재고, 그리고, 적는다' 입니다. 결측·이상치를 먼저 닦아야 평균·상관 같은 통계가 왜곡되지 않습니다. 통계를 청소보다 먼저 하는 4번이 초보가 가장 흔히 하는 착각입니다.", "where": "0. 오늘의 큰 그림 - 7단계 워크플로우"}, {"q": "desc = df.describe() 의 결과 표에서 'count' 라는 이름이 붙은 줄(행) 전체를 꺼내는 코드는?", "code": "desc = df.describe()\ncnt = ________", "choices": ["desc.iloc[\"count\"]", "desc.loc[\"count\"]", "desc[\"count\"]", "desc.loc[:, \"count\"]"], "answer": 2, "hint": "loc 은 이름표로, iloc 은 번호로 찾아요. 대괄호에 하나만 넣으면 줄을 찾는지 열을 찾는지도 함께 따져 보세요.", "explain": "loc 은 이름표로, iloc 은 번호(0부터)로 찾습니다. 'count' 는 줄 이름이므로 desc.loc[\"count\"] 가 맞습니다. iloc 에 글자 이름을 넣으면 에러가 나고, desc[\"count\"] 와 desc.loc[:, \"count\"] 는 'count' 라는 '열'을 찾으므로 KeyError 가 납니다.", "where": "2. 요약 통계로 품질 진단 - [2-1] count 줄만"}, {"q": "측정시각(글자) 열이 섞인 표에서 빈칸을 열별 중앙값으로 채우려고 아래처럼 썼더니 TypeError 가 났다. 가장 알맞은 고침은?", "code": "df_clean = df_clean.fillna(df_clean.median())", "choices": ["median() 대신 mean() 을 쓴다", "fillna 대신 dropna() 로 빈칸 있는 줄을 모두 지운다", "fillna(0) 으로 빈칸을 0 으로 채운다", "df_clean.median(numeric_only=True) 로 숫자 열만 중앙값을 낸다"], "answer": 4, "hint": "TypeError 는 '이런 종류의 값으로는 그 계산을 못 한다'는 뜻이에요. 측정시각 같은 글자 열로 중앙값이나 평균을 낼 수 있을지 떠올려 보세요.", "explain": "글자 열은 중앙값을 낼 수 없어서 에러가 납니다. numeric_only=True 를 주면 숫자 열만 계산해서 열마다 자기 중앙값으로 채워집니다. mean() 도 글자 열에서는 똑같이 TypeError 가 나고, 0 으로 채우면 센서 값이 크게 왜곡됩니다. 줄을 다 지우면 데이터가 너무 줄어듭니다.", "where": "3. 결측 - 제거할까 채울까 (실습 3) / 마무리 '오늘 밟은 함정' ①"}, {"q": "아래 코드를 실행했을 때 출력되는 타입별 결과로 옳은 것은?", "code": "df = pd.DataFrame({\"타입\": [\"L\", \"L\", \"H\", \"L\"],\n                   \"고장\": [1, 1, 0, 0]})\nprint(df.drop_duplicates().groupby(\"타입\")[\"고장\"].mean())", "choices": ["H 0.0 / L 0.5", "H 0.0 / L 0.667", "H 0.0 / L 2.0", "H 1.0 / L 0.5"], "answer": 1, "hint": "먼저 drop_duplicates() 가 지우는 똑같은 줄을 찾아 지워 보세요. 남은 줄로 타입별 고장 평균(= 고장률)을 내면 돼요.", "explain": "drop_duplicates() 가 똑같은 줄 (L, 1) 두 번째를 지워 (L,1), (H,0), (L,0) 세 줄만 남습니다. L 은 (1+0)/2 = 0.5, H 는 0.0 입니다. 0/1 열의 평균은 곧 고장률입니다. 중복을 안 지웠다고 착각하면 L 이 0.667, 중복도 안 지우고 평균 대신 합계를 내면 L 이 2 가 됩니다.", "where": "5. 중복 제거와 정제본 저장 / 10-1 제품타입별 고장 비율"}, {"q": "어떤 센서를 IQR 로 훑었더니 이상치 41개가 나왔고, 불량 20줄이 전부 그 이상치 안에 들어 있었다. 이 단원 기준으로 가장 알맞은 처리는?", "code": null, "choices": ["이상치는 측정 오류이므로 41줄을 바로 삭제한다", "이상치를 지우지 않고 표시 열(예: sensor_09_이상)을 만들어 보존하고 신호로 주목한다", "이상치 칸을 그 열의 평균값으로 바꿔 넣는다", "이상치가 전체의 10%를 넘었으니 30% 규칙처럼 그 열을 통째로 버린다"], "answer": 2, "hint": "이상치가 오류인지 신호인지는 불량과 겹치는지로 판단했어요. 불량이 이상치 안에 몰려 있는데 지우면 AI 가 무엇을 잃을지 생각해 보세요.", "explain": "이상치에 불량이 몰려 있으면 오류가 아니라 '진짜 신호' 쪽입니다. 지우면 설비고장예측 AI 가 배울 불량 신호가 통째로 사라지므로 표시만 하고 남겨 둡니다. 30% 규칙은 결측(빈칸) 비율 기준이지 이상치 기준이 아니며, 평균으로 바꾸는 것도 신호를 지우는 셈입니다.", "where": "4. 이상치 - 오류인가 신호인가 / [4-2] sensor_09 를 판정과 겹쳐 보기"}]}];
 
-const LIMIT_MS = 30000;
-const REC_KEY = "dataQuest.records.v1";
-const MUTE_KEY = "dataQuest.muted";
+const POINTS = [100, 70, 50]; // 정답일 때: 힌트 없음 / 힌트 1까지 / 힌트 2까지
+const REC_KEY = "dataQuest.records.v2"; // v1(하트·시간 버전) 기록과 섞이지 않게 새 키
 const $ = (id) => document.getElementById(id);
 
 // ---------- 공통 ----------
@@ -240,40 +243,6 @@ const STAGES = UNITS.map((u) => ({ id: u.unit, tag: u.unit + "단원", title: u.
   .concat([{ id: "boss", tag: "보스전", title: "전체 " + UNITS.reduce((n, u) => n + u.questions.length, 0) + "문제 섞어서" }]);
 const stageById = (id) => STAGES.find((s) => s.id === id);
 
-// ---------- 효과음 (첫 사용자 입력 뒤에만 만들어짐) ----------
-let audioCtx = null;
-let muted = localStorage.getItem(MUTE_KEY) === "1";
-function beep(notes) {
-  if (muted) return;
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    let t = audioCtx.currentTime;
-    for (const [freq, dur, type] of notes) {
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = type || "square";
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(0.08, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g).connect(audioCtx.destination);
-      o.start(t); o.stop(t + dur);
-      t += dur * 0.9;
-    }
-  } catch (e) { /* 오디오가 안 되는 환경이면 조용히 넘어감 */ }
-}
-const SFX = {
-  click: () => beep([[660, 0.06]]),
-  right: () => beep([[880, 0.09], [1320, 0.16]]),
-  wrong: () => beep([[220, 0.18, "sawtooth"], [160, 0.22, "sawtooth"]]),
-  end: () => beep([[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.25]]),
-};
-function renderMute() { $("muteBtn").textContent = muted ? "♪ 소리 끔" : "♪ 소리 켬"; }
-$("muteBtn").onclick = () => {
-  muted = !muted;
-  localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  renderMute();
-  SFX.click();
-};
-
 // ---------- 기록 ----------
 function loadRecords() {
   try { return JSON.parse(localStorage.getItem(REC_KEY)) || {}; } catch (e) { return {}; }
@@ -286,7 +255,7 @@ function saveRecord(stageId, rec) {
 function starsFor(pct) { return pct === 100 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0; }
 function gradeFor(pct) {
   if (pct === 100) return "완벽해요! 다음 단원으로 넘어가도 돼요.";
-  if (pct >= 80) return "잘 이해했어요. 틀린 곳만 한 번 더 복습하세요.";
+  if (pct >= 80) return "잘 이해했어요. 아래 복습할 곳만 한 번 더 보세요.";
   if (pct >= 60) return "절반 넘게 이해했어요. 아래 복습 위치를 다시 읽고 실행해 보세요.";
   return "아직 헷갈리는 부분이 많아요. 단원 파일 맨 위 낱말 사전부터 다시 보세요.";
 }
@@ -303,10 +272,8 @@ function renderStages() {
     card.append(el("span", "tag", s.tag), el("div", "name", s.title));
     const best = list.length ? Math.max(...list.map((r) => r.pct)) : 0;
     card.append(starsNode(starsFor(best), "stars"));
-    card.append(el("div", "muted", list.length
-      ? "최고 " + Math.max(...list.map((r) => r.score)) + "점 · " + list.length + "회 플레이"
-      : "아직 기록 없음"));
-    card.onclick = () => { SFX.click(); startStage(s.id); };
+    card.append(el("div", "muted", list.length ? "최고 이해도 " + best + "% · " + list.length + "회 플레이" : "아직 기록 없음"));
+    card.onclick = () => startStage(s.id);
     grid.append(card);
   }
 }
@@ -329,16 +296,14 @@ function renderRecords() {
 }
 
 // ---------- 게임 진행 ----------
-// phase: "question"(답 대기) -> "feedback"(해설 표시) -> 다음 문제 또는 결과. 각 단계 전이는 한 번만 일어난다.
+// phase: "question"(답 대기) -> "feedback"(해설 표시) -> 다음 문제 또는 "done". 각 전이는 한 번만 일어난다.
+// hint: 이 문제에서 쓴 힌트 단계(0, 1, 2). removed: 힌트 2로 지운 보기 위치(-1 이면 없음).
 let G = null;
-let timerId = null;
-function stopTimer() { clearInterval(timerId); timerId = null; }
 
 function startStage(stageId) {
-  stopTimer();
   const units = stageId === "boss" ? UNITS : UNITS.filter((u) => u.unit === stageId);
   const items = shuffle(units.flatMap((u) => u.questions.map((q) => ({ unit: u.unit, q }))));
-  G = { stageId, items, i: -1, hearts: 3, score: 0, combo: 0, correct: 0, answered: 0, wrong: [], phase: "", deadline: 0 };
+  G = { stageId, items, i: -1, earned: 0, correct: 0, answered: 0, hinted: 0, review: [], phase: "", hint: 0, removed: -1 };
   show("play");
   nextQuestion();
 }
@@ -347,18 +312,25 @@ function nextQuestion() {
   G.i++;
   const { unit, q } = G.items[G.i];
   // 해설이 "1번/2번" 처럼 보기 번호를 말하면 보기 순서를 그대로 둔다
-  const order = /[1-4]\s*번/.test(q.explain) ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
-  G.order = order;
+  G.order = /[1-4]\s*번/.test(q.explain) ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
   G.phase = "question";
+  G.hint = 0;
+  G.removed = -1;
 
   renderHud();
   $("qUnit").textContent = unit + "단원 · " + stageById(unit).title;
   $("qText").textContent = q.q;
   $("qCode").textContent = q.code || "";
   $("qCode").style.display = q.code ? "" : "none";
+  // hint 필드가 없는 문제는 힌트 1을 숨기고 힌트 2를 바로 쓸 수 있게
+  $("hint1Btn").style.display = q.hint ? "" : "none";
+  $("hint1Btn").disabled = false;
+  $("hint2Btn").disabled = !!q.hint;
+  $("hintText").className = "hinttext";
+  $("hintText").textContent = "";
   const box = $("choices");
   box.replaceChildren();
-  order.forEach((orig, k) => {
+  G.order.forEach((orig, k) => {
     const b = el("button", "choice");
     b.type = "button";
     b.append(el("span", "num", String(k + 1)), el("span", null, q.choices[orig]));
@@ -366,108 +338,116 @@ function nextQuestion() {
     box.append(b);
   });
   $("feedback").className = "feedback";
-
-  stopTimer();
-  G.deadline = performance.now() + LIMIT_MS;
-  timerId = setInterval(tick, 100);
-  tick();
 }
 
-function tick() {
-  const rem = Math.max(0, G.deadline - performance.now());
-  const fill = $("timeFill");
-  fill.style.width = (rem / LIMIT_MS * 100) + "%";
-  fill.classList.toggle("warn", rem < 10000);
-  if (rem <= 0) answer(-1); // 시간 초과 = 오답
+function hint1() {
+  const q = G && G.items[G.i].q;
+  if (!G || G.phase !== "question" || G.hint !== 0 || !q.hint) return;
+  G.hint = 1;
+  $("hintText").textContent = "힌트: " + q.hint;
+  $("hintText").className = "hinttext on";
+  $("hint1Btn").disabled = true;
+  $("hint2Btn").disabled = false;
+}
+
+function hint2() {
+  const q = G && G.items[G.i].q;
+  if (!G || G.phase !== "question" || G.hint === 2 || (q.hint && G.hint !== 1)) return;
+  G.hint = 2;
+  const rightK = G.order.indexOf(q.answer - 1);
+  const wrongs = [0, 1, 2, 3].filter((k) => k !== rightK);
+  G.removed = wrongs[Math.floor(Math.random() * wrongs.length)];
+  const b = $("choices").children[G.removed];
+  b.disabled = true;
+  b.classList.add("removed");
+  $("hint1Btn").disabled = true;
+  $("hint2Btn").disabled = true;
 }
 
 function answer(k) {
-  if (!G || G.phase !== "question") return; // 클릭·키·시간초과가 겹쳐도 한 번만 처리
+  if (!G || G.phase !== "question" || k === G.removed) return; // 중복 처리·지운 보기 선택 막기
   G.phase = "feedback";
-  stopTimer();
   const { unit, q } = G.items[G.i];
   const rightK = G.order.indexOf(q.answer - 1);
   const ok = k === rightK;
-  const remSec = Math.ceil(Math.max(0, G.deadline - performance.now()) / 1000);
+  const gain = ok ? POINTS[G.hint] : 0;
   G.answered++;
+  G.earned += gain;
+  if (G.hint) G.hinted++;
 
   const btns = $("choices").children;
   for (const b of btns) b.disabled = true;
   btns[rightK].classList.add("right");
-  if (k >= 0 && !ok) btns[k].classList.add("wrong");
+  if (!ok) btns[k].classList.add("wrong");
+  $("hint1Btn").disabled = true;
+  $("hint2Btn").disabled = true;
 
-  let verdict;
-  if (ok) {
-    G.correct++;
-    G.combo++;
-    const mult = G.combo >= 3 ? 2 : G.combo === 2 ? 1.5 : 1;
-    const gain = Math.round((100 + remSec * 3) * mult);
-    G.score += gain;
-    verdict = "정답! +" + gain + (mult > 1 ? " (콤보 x" + mult + ")" : "");
-    SFX.right();
-  } else {
-    G.combo = 0;
-    G.hearts--;
-    G.wrong.push(unit + "단원 · " + q.where);
-    verdict = (k < 0 ? "시간 초과! " : "오답! ") + "정답은 " + (rightK + 1) + "번";
-    SFX.wrong();
-  }
+  const where = unit + "단원 · " + q.where;
+  if (ok) G.correct++;
+  if (!ok) G.review.push({ where, hinted: false });
+  else if (G.hint) G.review.push({ where, hinted: true });
   renderHud();
 
   const fb = $("feedback");
   fb.className = "feedback on " + (ok ? "good" : "bad");
-  $("verdict").textContent = verdict;
+  $("verdict").textContent = ok
+    ? "정답! +" + gain + (G.hint ? " (힌트 " + G.hint + " 사용)" : "")
+    : "오답! 정답은 " + (rightK + 1) + "번";
   $("explain").textContent = q.explain;
-  $("where").textContent = "복습: " + unit + "단원 · " + q.where;
-  const last = G.hearts <= 0 || G.i >= G.items.length - 1;
-  $("nextBtn").textContent = G.hearts <= 0 ? "게임 오버 - 결과 보기" : last ? "결과 보기" : "다음";
+  $("where").textContent = "복습: " + where;
+  $("nextBtn").textContent = G.i >= G.items.length - 1 ? "결과 보기" : "다음";
   $("nextBtn").focus({ preventScroll: true });
   fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 function next() {
   if (!G || G.phase !== "feedback") return; // "다음" 연타 방지
-  SFX.click();
-  if (G.hearts <= 0 || G.i >= G.items.length - 1) finish();
+  if (G.i >= G.items.length - 1) finish();
   else nextQuestion();
 }
 
 function renderHud() {
-  const h = $("hearts");
-  h.replaceChildren("♥".repeat(Math.max(0, G.hearts)), el("span", "off", "♥".repeat(3 - Math.max(0, G.hearts))));
   $("progress").textContent = (G.i + 1) + " / " + G.items.length;
-  $("score").textContent = G.score;
-  $("combo").textContent = G.combo >= 2 ? G.combo + "연속 콤보!" : "콤보 -";
+  $("score").textContent = G.earned;
 }
 
 function finish() {
+  if (!G || G.phase === "done") return;
+  const quit = G.phase === "question" || G.i < G.items.length - 1;
   G.phase = "done";
-  stopTimer();
-  const pct = G.answered ? Math.round(G.correct / G.answered * 100) : 0;
-  const stars = starsFor(pct);
-  saveRecord(G.stageId, { t: new Date().toISOString(), score: G.score, correct: G.correct, n: G.answered, pct });
+  const pct = G.answered ? Math.round(G.earned / (G.answered * 100) * 100) : 0;
+  if (G.answered) {
+    saveRecord(G.stageId, { t: new Date().toISOString(), earned: G.earned, correct: G.correct, n: G.answered, hinted: G.hinted, pct });
+  }
 
   const s = stageById(G.stageId);
-  $("resTitle").textContent = (G.hearts <= 0 ? "게임 오버 · " : "클리어! · ") + s.tag;
-  $("resStars").replaceChildren(starsNode(stars));
-  $("resScore").textContent = G.score;
-  $("resCount").textContent = G.correct + " / " + G.answered;
+  $("resTitle").textContent = (quit ? "중간 결과 · " : "클리어! · ") + s.tag;
+  $("resStars").replaceChildren(starsNode(starsFor(pct)));
   $("resPct").textContent = pct + "%";
-  $("resGrade").textContent = gradeFor(pct);
-  const ul = $("resReview");
-  ul.replaceChildren(...[...new Set(G.wrong)].map((w) => el("li", null, w)));
-  $("resReviewBox").style.display = G.wrong.length ? "" : "none";
+  $("resCount").textContent = G.correct + " / " + G.answered;
+  $("resHints").textContent = G.hinted;
+  $("resGrade").textContent = G.answered ? gradeFor(pct) : "푼 문제가 없어서 기록하지 않았어요.";
+  const seen = new Set();
+  $("resReview").replaceChildren(...G.review.filter((r) => !seen.has(r.where + r.hinted) && seen.add(r.where + r.hinted))
+    .map((r) => {
+      const li = el("li", null, r.where);
+      if (r.hinted) li.append(" ", el("span", "hinted", "(힌트 사용)"));
+      return li;
+    }));
+  $("resReviewBox").style.display = G.review.length ? "" : "none";
   show("result");
-  SFX.end();
 }
 
 // ---------- 버튼 / 키보드 ----------
-$("startBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
-$("recordsBtn").onclick = () => { SFX.click(); renderRecords(); show("records"); };
-$("recBackBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
+$("startBtn").onclick = () => { renderStages(); show("stages"); };
+$("recordsBtn").onclick = () => { renderRecords(); show("records"); };
+$("recBackBtn").onclick = () => { renderStages(); show("stages"); };
+$("hint1Btn").onclick = hint1;
+$("hint2Btn").onclick = hint2;
 $("nextBtn").onclick = next;
-$("retryBtn").onclick = () => { SFX.click(); startStage(G.stageId); };
-$("toStagesBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
+$("quitBtn").onclick = finish;
+$("retryBtn").onclick = () => startStage(G.stageId);
+$("toStagesBtn").onclick = () => { renderStages(); show("stages"); };
 
 document.addEventListener("keydown", (e) => {
   if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -480,8 +460,6 @@ document.addEventListener("keydown", (e) => {
     else if ($("title").classList.contains("on")) $("startBtn").click();
   }
 });
-
-renderMute();
 </script>
 </body>
 </html>

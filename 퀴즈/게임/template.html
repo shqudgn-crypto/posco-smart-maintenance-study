@@ -25,19 +25,21 @@
     padding: 14px 26px; color: #fff; background: #6c4ee3; box-shadow: 0 5px 0 #4a31b0;
     transition: transform .08s;
   }
-  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #4a31b0; }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4a31b0; }
   .btn:focus-visible { outline: 4px solid #ffd23f; outline-offset: 3px; }
+  .btn:disabled { cursor: default; opacity: .45; }
   .btn.alt { background: #fff; color: #6c4ee3; box-shadow: 0 5px 0 #cfc3ff; border: 2px solid #cfc3ff; }
+  .btn.hint { background: #fff4c2; color: #8a5a00; box-shadow: 0 4px 0 #f0d36a; border: 2px solid #f0d36a; font-size: 18px; padding: 8px 18px; }
+  .btn.small { font-size: 17px; padding: 8px 16px; }
   .btn.big { font-size: 26px; padding: 18px 44px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   .row.sp { justify-content: space-between; }
   .row.c { justify-content: center; }
   .muted { color: #77739a; font-size: 18px; }
   .topbar { margin-bottom: 16px; }
-  #muteBtn { display: block; margin: 0 0 12px auto; font-size: 16px; padding: 8px 14px; }
 
   /* 타이틀 */
-  #title .panel { margin-top: 20px; padding: 48px 24px; }
+  #title .panel { margin-top: 40px; padding: 48px 24px; }
   .howto { text-align: left; display: inline-block; margin: 24px 0; font-size: 20px; }
 
   /* 스테이지 */
@@ -57,20 +59,17 @@
   .card.boss .stars .off { color: #4d4873; }
 
   /* 문제 */
-  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 10px; font-weight: bold; }
-  .hearts { color: #ff4f7b; font-size: 30px; letter-spacing: 3px; }
-  .hearts .off { color: #e6e0f0; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: bold; }
   .pill { background: #fff; border-radius: 14px; padding: 4px 14px; box-shadow: 0 3px 0 #e3d9ff; }
-  #combo { color: #ff7a00; }
-  .timebar { height: 16px; background: #fff; border-radius: 10px; overflow: hidden; margin-bottom: 14px; box-shadow: inset 0 0 0 2px #e3d9ff; }
-  .timebar div { height: 100%; width: 100%; background: #3ccf91; border-radius: 10px; }
-  .timebar div.warn { background: #ff4f7b; }
   .qtext { font-size: 24px; font-weight: bold; margin: 6px 0 14px; word-break: keep-all; overflow-wrap: anywhere; }
   pre.code {
     font-family: Consolas, "D2Coding", "Courier New", monospace; font-size: 19px; line-height: 1.45;
     background: #2d2a4a; color: #f8f8f2; border-radius: 14px; padding: 16px 18px; margin: 0 0 16px;
     white-space: pre; overflow-x: auto;
   }
+  .hints { margin-bottom: 14px; }
+  .hinttext { margin-top: 10px; background: #fff9dc; border: 2px solid #f0d36a; border-radius: 10px; padding: 10px 14px; display: none; }
+  .hinttext.on { display: block; animation: pop .25s ease-out; }
   .choices { display: grid; gap: 12px; }
   .choice {
     font: inherit; text-align: left; cursor: pointer; display: flex; gap: 14px; align-items: flex-start;
@@ -79,6 +78,7 @@
   }
   .choice:hover:not(:disabled) { border-color: #6c4ee3; }
   .choice:disabled { cursor: default; opacity: .6; }
+  .choice.removed { opacity: .3; text-decoration: line-through; border-style: dashed; box-shadow: none; }
   .choice .num { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #6c4ee3; color: #fff; display: grid; place-items: center; font-weight: bold; }
   .choice.right { border-color: #3ccf91; background: #e6fff3; opacity: 1; animation: flash .6s ease-out 2; }
   .choice.right .num { background: #3ccf91; }
@@ -93,7 +93,6 @@
   .feedback.bad .verdict { color: #e2335f; }
   .feedback .where { margin-top: 8px; font-weight: bold; color: #6c4ee3; }
   .feedback .row { margin-top: 14px; justify-content: flex-end; }
-  .gain { color: #ff7a00; font-weight: bold; }
 
   /* 결과 / 기록 */
   .bigstars { font-size: 64px; color: #ffb400; letter-spacing: 6px; }
@@ -102,6 +101,7 @@
   .stat { background: #f4f0ff; border-radius: 16px; padding: 12px; text-align: center; }
   .stat b { display: block; font-size: 30px; color: #6c4ee3; }
   ul.review { margin: 8px 0 0; padding-left: 24px; }
+  ul.review .hinted { color: #8a5a00; font-weight: bold; }
   table { width: 100%; border-collapse: collapse; font-size: 19px; }
   th, td { padding: 10px 8px; border-bottom: 2px solid #eee8ff; text-align: center; }
   th { color: #6c4ee3; }
@@ -119,16 +119,15 @@
 </head>
 <body>
 <div class="wrap">
-<button id="muteBtn" class="btn alt" type="button">♪ 소리 켬</button>
 
   <section id="title" class="screen on center">
     <div class="panel">
       <h1>데이터분석 퀘스트</h1>
-      <p class="muted">01~06 단원 복습 퀴즈 게임</p>
+      <p class="muted">01~06 단원 이해도 퀴즈 게임</p>
       <div class="howto">
-        <span style="color:#ff4f7b">♥</span> 하트 3개로 시작해요. 틀리면 하나씩 줄어요.<br>
-        문제마다 30초. 빨리 맞힐수록 보너스 점수!<br>
-        연속으로 맞히면 콤보 x1.5, x2 배율.<br>
+        시간 제한 없이 천천히 생각하고 골라요.<br>
+        막히면 <b>힌트 1</b>(설명), <b>힌트 2</b>(오답 하나 지우기).<br>
+        힌트 없이 정답 100점 · 힌트 1 70점 · 힌트 2 50점.<br>
         보기는 클릭하거나 키보드 <b>1~4</b>, 다음은 <b>Enter</b>.
       </div>
       <div><button id="startBtn" class="btn big" type="button">시작하기</button></div>
@@ -145,16 +144,21 @@
 
   <section id="play" class="screen">
     <div class="hud">
-      <span class="hearts" id="hearts"></span>
       <span class="pill" id="progress"></span>
-      <span class="pill" id="combo"></span>
       <span class="pill">점수 <span id="score">0</span></span>
+      <button id="quitBtn" class="btn alt small" type="button">그만하기</button>
     </div>
-    <div class="timebar"><div id="timeFill"></div></div>
     <div class="panel">
       <div class="muted" id="qUnit"></div>
       <div class="qtext" id="qText"></div>
       <pre class="code" id="qCode"></pre>
+      <div class="hints">
+        <div class="row">
+          <button id="hint1Btn" class="btn hint" type="button">힌트 1</button>
+          <button id="hint2Btn" class="btn hint" type="button">힌트 2 (오답 하나 지우기)</button>
+        </div>
+        <div class="hinttext" id="hintText"></div>
+      </div>
       <div class="choices" id="choices"></div>
       <div class="feedback" id="feedback">
         <div class="verdict" id="verdict"></div>
@@ -170,9 +174,9 @@
       <h2 id="resTitle"></h2>
       <div class="bigstars" id="resStars"></div>
       <div class="stats">
-        <div class="stat">점수<b id="resScore"></b></div>
+        <div class="stat">이해도<b id="resPct"></b></div>
         <div class="stat">정답<b id="resCount"></b></div>
-        <div class="stat">정확도<b id="resPct"></b></div>
+        <div class="stat">힌트 쓴 문제<b id="resHints"></b></div>
       </div>
       <p style="font-weight:bold" id="resGrade"></p>
       <div id="resReviewBox" style="text-align:left">
@@ -188,7 +192,7 @@
 
   <section id="records" class="screen">
     <div class="row sp topbar">
-      <h2 style="margin:0">내 기록 (정확도 %)</h2>
+      <h2 style="margin:0">내 기록 (이해도 %)</h2>
       <button id="recBackBtn" class="btn alt" type="button">스테이지 선택</button>
     </div>
     <div class="panel tablebox">
@@ -206,9 +210,8 @@
 // 퀴즈게임.py 가 아래 자리에 문제 데이터를 넣는다 (직접 고치지 말 것)
 const UNITS = /*__QUIZ_DATA__*/null;
 
-const LIMIT_MS = 30000;
-const REC_KEY = "dataQuest.records.v1";
-const MUTE_KEY = "dataQuest.muted";
+const POINTS = [100, 70, 50]; // 정답일 때: 힌트 없음 / 힌트 1까지 / 힌트 2까지
+const REC_KEY = "dataQuest.records.v2"; // v1(하트·시간 버전) 기록과 섞이지 않게 새 키
 const $ = (id) => document.getElementById(id);
 
 // ---------- 공통 ----------
@@ -240,40 +243,6 @@ const STAGES = UNITS.map((u) => ({ id: u.unit, tag: u.unit + "단원", title: u.
   .concat([{ id: "boss", tag: "보스전", title: "전체 " + UNITS.reduce((n, u) => n + u.questions.length, 0) + "문제 섞어서" }]);
 const stageById = (id) => STAGES.find((s) => s.id === id);
 
-// ---------- 효과음 (첫 사용자 입력 뒤에만 만들어짐) ----------
-let audioCtx = null;
-let muted = localStorage.getItem(MUTE_KEY) === "1";
-function beep(notes) {
-  if (muted) return;
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    let t = audioCtx.currentTime;
-    for (const [freq, dur, type] of notes) {
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = type || "square";
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(0.08, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g).connect(audioCtx.destination);
-      o.start(t); o.stop(t + dur);
-      t += dur * 0.9;
-    }
-  } catch (e) { /* 오디오가 안 되는 환경이면 조용히 넘어감 */ }
-}
-const SFX = {
-  click: () => beep([[660, 0.06]]),
-  right: () => beep([[880, 0.09], [1320, 0.16]]),
-  wrong: () => beep([[220, 0.18, "sawtooth"], [160, 0.22, "sawtooth"]]),
-  end: () => beep([[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.25]]),
-};
-function renderMute() { $("muteBtn").textContent = muted ? "♪ 소리 끔" : "♪ 소리 켬"; }
-$("muteBtn").onclick = () => {
-  muted = !muted;
-  localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  renderMute();
-  SFX.click();
-};
-
 // ---------- 기록 ----------
 function loadRecords() {
   try { return JSON.parse(localStorage.getItem(REC_KEY)) || {}; } catch (e) { return {}; }
@@ -286,7 +255,7 @@ function saveRecord(stageId, rec) {
 function starsFor(pct) { return pct === 100 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0; }
 function gradeFor(pct) {
   if (pct === 100) return "완벽해요! 다음 단원으로 넘어가도 돼요.";
-  if (pct >= 80) return "잘 이해했어요. 틀린 곳만 한 번 더 복습하세요.";
+  if (pct >= 80) return "잘 이해했어요. 아래 복습할 곳만 한 번 더 보세요.";
   if (pct >= 60) return "절반 넘게 이해했어요. 아래 복습 위치를 다시 읽고 실행해 보세요.";
   return "아직 헷갈리는 부분이 많아요. 단원 파일 맨 위 낱말 사전부터 다시 보세요.";
 }
@@ -303,10 +272,8 @@ function renderStages() {
     card.append(el("span", "tag", s.tag), el("div", "name", s.title));
     const best = list.length ? Math.max(...list.map((r) => r.pct)) : 0;
     card.append(starsNode(starsFor(best), "stars"));
-    card.append(el("div", "muted", list.length
-      ? "최고 " + Math.max(...list.map((r) => r.score)) + "점 · " + list.length + "회 플레이"
-      : "아직 기록 없음"));
-    card.onclick = () => { SFX.click(); startStage(s.id); };
+    card.append(el("div", "muted", list.length ? "최고 이해도 " + best + "% · " + list.length + "회 플레이" : "아직 기록 없음"));
+    card.onclick = () => startStage(s.id);
     grid.append(card);
   }
 }
@@ -329,16 +296,14 @@ function renderRecords() {
 }
 
 // ---------- 게임 진행 ----------
-// phase: "question"(답 대기) -> "feedback"(해설 표시) -> 다음 문제 또는 결과. 각 단계 전이는 한 번만 일어난다.
+// phase: "question"(답 대기) -> "feedback"(해설 표시) -> 다음 문제 또는 "done". 각 전이는 한 번만 일어난다.
+// hint: 이 문제에서 쓴 힌트 단계(0, 1, 2). removed: 힌트 2로 지운 보기 위치(-1 이면 없음).
 let G = null;
-let timerId = null;
-function stopTimer() { clearInterval(timerId); timerId = null; }
 
 function startStage(stageId) {
-  stopTimer();
   const units = stageId === "boss" ? UNITS : UNITS.filter((u) => u.unit === stageId);
   const items = shuffle(units.flatMap((u) => u.questions.map((q) => ({ unit: u.unit, q }))));
-  G = { stageId, items, i: -1, hearts: 3, score: 0, combo: 0, correct: 0, answered: 0, wrong: [], phase: "", deadline: 0 };
+  G = { stageId, items, i: -1, earned: 0, correct: 0, answered: 0, hinted: 0, review: [], phase: "", hint: 0, removed: -1 };
   show("play");
   nextQuestion();
 }
@@ -347,18 +312,25 @@ function nextQuestion() {
   G.i++;
   const { unit, q } = G.items[G.i];
   // 해설이 "1번/2번" 처럼 보기 번호를 말하면 보기 순서를 그대로 둔다
-  const order = /[1-4]\s*번/.test(q.explain) ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
-  G.order = order;
+  G.order = /[1-4]\s*번/.test(q.explain) ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
   G.phase = "question";
+  G.hint = 0;
+  G.removed = -1;
 
   renderHud();
   $("qUnit").textContent = unit + "단원 · " + stageById(unit).title;
   $("qText").textContent = q.q;
   $("qCode").textContent = q.code || "";
   $("qCode").style.display = q.code ? "" : "none";
+  // hint 필드가 없는 문제는 힌트 1을 숨기고 힌트 2를 바로 쓸 수 있게
+  $("hint1Btn").style.display = q.hint ? "" : "none";
+  $("hint1Btn").disabled = false;
+  $("hint2Btn").disabled = !!q.hint;
+  $("hintText").className = "hinttext";
+  $("hintText").textContent = "";
   const box = $("choices");
   box.replaceChildren();
-  order.forEach((orig, k) => {
+  G.order.forEach((orig, k) => {
     const b = el("button", "choice");
     b.type = "button";
     b.append(el("span", "num", String(k + 1)), el("span", null, q.choices[orig]));
@@ -366,108 +338,116 @@ function nextQuestion() {
     box.append(b);
   });
   $("feedback").className = "feedback";
-
-  stopTimer();
-  G.deadline = performance.now() + LIMIT_MS;
-  timerId = setInterval(tick, 100);
-  tick();
 }
 
-function tick() {
-  const rem = Math.max(0, G.deadline - performance.now());
-  const fill = $("timeFill");
-  fill.style.width = (rem / LIMIT_MS * 100) + "%";
-  fill.classList.toggle("warn", rem < 10000);
-  if (rem <= 0) answer(-1); // 시간 초과 = 오답
+function hint1() {
+  const q = G && G.items[G.i].q;
+  if (!G || G.phase !== "question" || G.hint !== 0 || !q.hint) return;
+  G.hint = 1;
+  $("hintText").textContent = "힌트: " + q.hint;
+  $("hintText").className = "hinttext on";
+  $("hint1Btn").disabled = true;
+  $("hint2Btn").disabled = false;
+}
+
+function hint2() {
+  const q = G && G.items[G.i].q;
+  if (!G || G.phase !== "question" || G.hint === 2 || (q.hint && G.hint !== 1)) return;
+  G.hint = 2;
+  const rightK = G.order.indexOf(q.answer - 1);
+  const wrongs = [0, 1, 2, 3].filter((k) => k !== rightK);
+  G.removed = wrongs[Math.floor(Math.random() * wrongs.length)];
+  const b = $("choices").children[G.removed];
+  b.disabled = true;
+  b.classList.add("removed");
+  $("hint1Btn").disabled = true;
+  $("hint2Btn").disabled = true;
 }
 
 function answer(k) {
-  if (!G || G.phase !== "question") return; // 클릭·키·시간초과가 겹쳐도 한 번만 처리
+  if (!G || G.phase !== "question" || k === G.removed) return; // 중복 처리·지운 보기 선택 막기
   G.phase = "feedback";
-  stopTimer();
   const { unit, q } = G.items[G.i];
   const rightK = G.order.indexOf(q.answer - 1);
   const ok = k === rightK;
-  const remSec = Math.ceil(Math.max(0, G.deadline - performance.now()) / 1000);
+  const gain = ok ? POINTS[G.hint] : 0;
   G.answered++;
+  G.earned += gain;
+  if (G.hint) G.hinted++;
 
   const btns = $("choices").children;
   for (const b of btns) b.disabled = true;
   btns[rightK].classList.add("right");
-  if (k >= 0 && !ok) btns[k].classList.add("wrong");
+  if (!ok) btns[k].classList.add("wrong");
+  $("hint1Btn").disabled = true;
+  $("hint2Btn").disabled = true;
 
-  let verdict;
-  if (ok) {
-    G.correct++;
-    G.combo++;
-    const mult = G.combo >= 3 ? 2 : G.combo === 2 ? 1.5 : 1;
-    const gain = Math.round((100 + remSec * 3) * mult);
-    G.score += gain;
-    verdict = "정답! +" + gain + (mult > 1 ? " (콤보 x" + mult + ")" : "");
-    SFX.right();
-  } else {
-    G.combo = 0;
-    G.hearts--;
-    G.wrong.push(unit + "단원 · " + q.where);
-    verdict = (k < 0 ? "시간 초과! " : "오답! ") + "정답은 " + (rightK + 1) + "번";
-    SFX.wrong();
-  }
+  const where = unit + "단원 · " + q.where;
+  if (ok) G.correct++;
+  if (!ok) G.review.push({ where, hinted: false });
+  else if (G.hint) G.review.push({ where, hinted: true });
   renderHud();
 
   const fb = $("feedback");
   fb.className = "feedback on " + (ok ? "good" : "bad");
-  $("verdict").textContent = verdict;
+  $("verdict").textContent = ok
+    ? "정답! +" + gain + (G.hint ? " (힌트 " + G.hint + " 사용)" : "")
+    : "오답! 정답은 " + (rightK + 1) + "번";
   $("explain").textContent = q.explain;
-  $("where").textContent = "복습: " + unit + "단원 · " + q.where;
-  const last = G.hearts <= 0 || G.i >= G.items.length - 1;
-  $("nextBtn").textContent = G.hearts <= 0 ? "게임 오버 - 결과 보기" : last ? "결과 보기" : "다음";
+  $("where").textContent = "복습: " + where;
+  $("nextBtn").textContent = G.i >= G.items.length - 1 ? "결과 보기" : "다음";
   $("nextBtn").focus({ preventScroll: true });
   fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 function next() {
   if (!G || G.phase !== "feedback") return; // "다음" 연타 방지
-  SFX.click();
-  if (G.hearts <= 0 || G.i >= G.items.length - 1) finish();
+  if (G.i >= G.items.length - 1) finish();
   else nextQuestion();
 }
 
 function renderHud() {
-  const h = $("hearts");
-  h.replaceChildren("♥".repeat(Math.max(0, G.hearts)), el("span", "off", "♥".repeat(3 - Math.max(0, G.hearts))));
   $("progress").textContent = (G.i + 1) + " / " + G.items.length;
-  $("score").textContent = G.score;
-  $("combo").textContent = G.combo >= 2 ? G.combo + "연속 콤보!" : "콤보 -";
+  $("score").textContent = G.earned;
 }
 
 function finish() {
+  if (!G || G.phase === "done") return;
+  const quit = G.phase === "question" || G.i < G.items.length - 1;
   G.phase = "done";
-  stopTimer();
-  const pct = G.answered ? Math.round(G.correct / G.answered * 100) : 0;
-  const stars = starsFor(pct);
-  saveRecord(G.stageId, { t: new Date().toISOString(), score: G.score, correct: G.correct, n: G.answered, pct });
+  const pct = G.answered ? Math.round(G.earned / (G.answered * 100) * 100) : 0;
+  if (G.answered) {
+    saveRecord(G.stageId, { t: new Date().toISOString(), earned: G.earned, correct: G.correct, n: G.answered, hinted: G.hinted, pct });
+  }
 
   const s = stageById(G.stageId);
-  $("resTitle").textContent = (G.hearts <= 0 ? "게임 오버 · " : "클리어! · ") + s.tag;
-  $("resStars").replaceChildren(starsNode(stars));
-  $("resScore").textContent = G.score;
-  $("resCount").textContent = G.correct + " / " + G.answered;
+  $("resTitle").textContent = (quit ? "중간 결과 · " : "클리어! · ") + s.tag;
+  $("resStars").replaceChildren(starsNode(starsFor(pct)));
   $("resPct").textContent = pct + "%";
-  $("resGrade").textContent = gradeFor(pct);
-  const ul = $("resReview");
-  ul.replaceChildren(...[...new Set(G.wrong)].map((w) => el("li", null, w)));
-  $("resReviewBox").style.display = G.wrong.length ? "" : "none";
+  $("resCount").textContent = G.correct + " / " + G.answered;
+  $("resHints").textContent = G.hinted;
+  $("resGrade").textContent = G.answered ? gradeFor(pct) : "푼 문제가 없어서 기록하지 않았어요.";
+  const seen = new Set();
+  $("resReview").replaceChildren(...G.review.filter((r) => !seen.has(r.where + r.hinted) && seen.add(r.where + r.hinted))
+    .map((r) => {
+      const li = el("li", null, r.where);
+      if (r.hinted) li.append(" ", el("span", "hinted", "(힌트 사용)"));
+      return li;
+    }));
+  $("resReviewBox").style.display = G.review.length ? "" : "none";
   show("result");
-  SFX.end();
 }
 
 // ---------- 버튼 / 키보드 ----------
-$("startBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
-$("recordsBtn").onclick = () => { SFX.click(); renderRecords(); show("records"); };
-$("recBackBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
+$("startBtn").onclick = () => { renderStages(); show("stages"); };
+$("recordsBtn").onclick = () => { renderRecords(); show("records"); };
+$("recBackBtn").onclick = () => { renderStages(); show("stages"); };
+$("hint1Btn").onclick = hint1;
+$("hint2Btn").onclick = hint2;
 $("nextBtn").onclick = next;
-$("retryBtn").onclick = () => { SFX.click(); startStage(G.stageId); };
-$("toStagesBtn").onclick = () => { SFX.click(); renderStages(); show("stages"); };
+$("quitBtn").onclick = finish;
+$("retryBtn").onclick = () => startStage(G.stageId);
+$("toStagesBtn").onclick = () => { renderStages(); show("stages"); };
 
 document.addEventListener("keydown", (e) => {
   if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -480,8 +460,6 @@ document.addEventListener("keydown", (e) => {
     else if ($("title").classList.contains("on")) $("startBtn").click();
   }
 });
-
-renderMute();
 </script>
 </body>
 </html>
